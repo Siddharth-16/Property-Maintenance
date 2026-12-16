@@ -8,7 +8,9 @@ Layout (mirrors the Amazon S3 bucket prefixes raw/ cleaned/ curated/ _catalog/):
   curated/  analysis-ready tables that feed the ODS and the risk model (same layout)
   _catalog/ catalog.json (one entry per dataset) + quality_report.csv + join_coverage.csv
 
-Usage: python3 build_lake.py <downloads_dir> <lake_root>
+Usage: python3 build_lake.py <downloads_dir> <lake_root> [ingest_date YYYY-MM-DD]
+(ingest_date defaults to 2026-11-19, the Part II load; the Part IV pipeline passes
+the day of each new download so every load lands in its own ingest_date= folder)
 (run gen_synthetic.py first so raw/iot, raw/tenant_requests and raw/documents exist)
 """
 import hashlib
@@ -20,7 +22,7 @@ from pathlib import Path
 import pandas as pd
 
 src, lake = Path(sys.argv[1]), Path(sys.argv[2])
-INGEST = "2026-11-19"
+INGEST = sys.argv[3] if len(sys.argv) > 3 else "2026-11-19"
 RAW, CLEAN, CUR, CAT = (lake / z for z in ("raw", "cleaned", "curated", "_catalog"))
 for z in (CLEAN, CUR, CAT):
     z.mkdir(parents=True, exist_ok=True)
@@ -42,7 +44,7 @@ SOURCES = {
     "pluto_bronx": ("pluto_bronx.csv", "nyc_open_data/pluto",
                     "Primary Land Use Tax Lot Output (PLUTO) - Bronx", "NYC DCP via NYC Open Data",
                     "https://data.cityofnewyork.us/d/64uk-42ks", "Monthly", "BBL", "Structured"),
-    "noaa_weather": ("daily-summaries-2026-11-19T20-53-22.csv", "noaa/daily_summaries",
+    "noaa_weather": ("daily-summaries*.csv", "noaa/daily_summaries",   # newest matching file
                      "NOAA GHCN Daily - Central Park (USW00094728)", "NOAA NCEI",
                      "https://www.ncei.noaa.gov/access/services/data/v1?dataset=daily-summaries&stations=USW00094728",
                      "Daily", "Borough + date", "Structured"),
@@ -82,9 +84,12 @@ def write(df, name, zone=CLEAN):
 # ------------------------------------------------------------------ 1. RAW (copy as is)
 raw_paths = {}
 for key, (fname, sub, *_rest) in SOURCES.items():
-    dest = RAW / sub / f"ingest_date={INGEST}" / fname
+    found = sorted(src.glob(fname))
+    if not found:
+        sys.exit(f"Missing {fname} in {src}")
+    dest = RAW / sub / f"ingest_date={INGEST}" / found[-1].name
     dest.parent.mkdir(parents=True, exist_ok=True)
-    shutil.copy2(src / fname, dest)
+    shutil.copy2(found[-1], dest)
     raw_paths[key] = dest
 
 # ------------------------------------------------------------------ 2. CLEANED

@@ -19,6 +19,7 @@ user.
 Usage:
     python heat_risk_model.py --lake <path to datalake folder>
     python heat_risk_model.py --lake <path> --write-db   # needs RDS_HOST and RDS_PASSWORD
+    python heat_risk_model.py --lake <path> --write-db --version 2.1   # register a retrained version
 """
 import argparse
 import json
@@ -267,11 +268,15 @@ def write_db(model, algo, threshold, scored, features, medians, metrics_best):
 
 # main
 def main():
+    global MODEL_VERSION
     ap = argparse.ArgumentParser()
     ap.add_argument("--lake", required=True, help="path to the datalake folder (contains cleaned/)")
     ap.add_argument("--out", default="ml_output")
     ap.add_argument("--write-db", action="store_true")
+    ap.add_argument("--version", default=MODEL_VERSION,
+                    help="model version to register in PredictionModel (Part 4 pipeline bumps it on retrain)")
     a = ap.parse_args()
+    MODEL_VERSION = a.version
     os.makedirs(a.out, exist_ok=True)
     report = []
 

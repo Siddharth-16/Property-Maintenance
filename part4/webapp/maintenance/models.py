@@ -78,6 +78,7 @@ class Datasource(models.Model):
     joinkey = models.CharField(db_column='JoinKey', max_length=60, blank=True, null=True, db_comment='column that links it to the ODS, e.g. BBL')  # Field name made lowercase.
     dataowner = models.CharField(db_column='DataOwner', max_length=120, blank=True, null=True, db_comment='person accountable for the dataset')  # Field name made lowercase.
     lastloadedat = models.DateTimeField(db_column='LastLoadedAt', blank=True, null=True)  # Field name made lowercase.
+    lastfilesha256 = models.CharField(db_column='LastFileSha256', max_length=64, blank=True, null=True)  # Part 4: change detection
 
     class Meta:
         managed = False
@@ -399,7 +400,7 @@ class Workorderpart(models.Model):
 
 
 class VBuildingSummary(models.Model):
-    buildingid = models.PositiveIntegerField(db_column='BuildingID')  # Field name made lowercase.
+    buildingid = models.PositiveIntegerField(db_column='BuildingID', primary_key=True)  # Field name made lowercase.
     bbl = models.CharField(db_column='BBL', max_length=10, db_collation='utf8mb4_0900_ai_ci', db_comment='NYC borough-block-lot; join key to NYC open data (H5)')  # Field name made lowercase.
     borough = models.CharField(db_column='Borough', max_length=13, db_collation='utf8mb4_0900_ai_ci', blank=True, null=True)  # Field name made lowercase.
     streetaddress = models.CharField(db_column='StreetAddress', max_length=200, db_collation='utf8mb4_0900_ai_ci')  # Field name made lowercase.
@@ -413,7 +414,7 @@ class VBuildingSummary(models.Model):
 
 
 class VFlaggedBuildings(models.Model):
-    riskscoreid = models.PositiveIntegerField(db_column='RiskScoreID')  # Field name made lowercase.
+    riskscoreid = models.PositiveIntegerField(db_column='RiskScoreID', primary_key=True)  # Field name made lowercase.
     buildingid = models.PositiveIntegerField(db_column='BuildingID')  # Field name made lowercase.
     streetaddress = models.CharField(db_column='StreetAddress', max_length=200, db_collation='utf8mb4_0900_ai_ci')  # Field name made lowercase.
     scoredate = models.DateField(db_column='ScoreDate')  # Field name made lowercase.
@@ -428,7 +429,7 @@ class VFlaggedBuildings(models.Model):
 
 
 class VPmDue(models.Model):
-    pmscheduleid = models.PositiveIntegerField(db_column='PMScheduleID')  # Field name made lowercase.
+    pmscheduleid = models.PositiveIntegerField(db_column='PMScheduleID', primary_key=True)  # Field name made lowercase.
     equipmentid = models.PositiveIntegerField(db_column='EquipmentID')  # Field name made lowercase.
     taskname = models.CharField(db_column='TaskName', max_length=120, db_collation='utf8mb4_0900_ai_ci')  # Field name made lowercase.
     intervaldays = models.PositiveSmallIntegerField(db_column='IntervalDays')  # Field name made lowercase.
@@ -439,3 +440,31 @@ class VPmDue(models.Model):
         managed = False  # Created from a view. Don't remove.
         db_table = 'v_pm_due'
         db_table_comment = 'VIEW'
+
+
+# ---------------------------------------------------------------------
+# Part 4 additions (10_part4_schema.sql), written by hand in the same
+# style as the generated models above
+# ---------------------------------------------------------------------
+class Weatherforecast(models.Model):
+    forecastdate = models.DateField(db_column='ForecastDate', primary_key=True)
+    mintempf = models.DecimalField(db_column='MinTempF', max_digits=5, decimal_places=1)
+    maxtempf = models.DecimalField(db_column='MaxTempF', max_digits=5, decimal_places=1, blank=True, null=True)
+    datasourceid = models.ForeignKey(Datasource, models.DO_NOTHING, db_column='DataSourceID')
+    fetchedat = models.DateTimeField(db_column='FetchedAt')
+
+    class Meta:
+        managed = False
+        db_table = 'WeatherForecast'
+
+
+class VColdSnap(models.Model):
+    forecastdate = models.DateField(db_column='ForecastDate', primary_key=True)
+    mintempf = models.DecimalField(db_column='MinTempF', max_digits=5, decimal_places=1)
+    maxtempf = models.DecimalField(db_column='MaxTempF', max_digits=5, decimal_places=1, blank=True, null=True)
+    iscoldsnap = models.BooleanField(db_column='IsColdSnap')
+    fetchedat = models.DateTimeField(db_column='FetchedAt')
+
+    class Meta:
+        managed = False  # Created from a view. Don't remove.
+        db_table = 'v_cold_snap'
