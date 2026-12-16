@@ -1,0 +1,14 @@
+dataset,rule,rows_in,rows_out,removed
+hpd_violations,duplicate violationid,50000,50000,0
+hpd_violations,missing or malformed BBL,50000,49947,53
+hpd_violations,not heat/hot-water related,49947,49947,0
+nyc311_heat,duplicate unique_key,50000,50000,0
+nyc311_heat,missing or malformed BBL,50000,49846,154
+hpd_complaints,duplicate problem_id,50000,50000,0
+hpd_complaints,missing or malformed BBL,50000,49817,183
+dob_boiler,duplicate tracking_number,20000,20000,0
+dob_boiler,unparseable inspection_date,20000,20000,0
+dob_boiler,missing or placeholder BIN,20000,19998,2
+pluto_bronx,missing or malformed BBL,89362,89362,0
+pluto_bronx,no residential units,89362,75727,13635
+noaa_weather,missing TMIN/TMAX,1140,1140,0

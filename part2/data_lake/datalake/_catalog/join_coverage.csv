@@ -1,0 +1,6 @@
+from,to,rows,matched,match_pct
+311 heat complaints (Bronx),PLUTO Bronx by BBL,15498,15363,99.1
+HPD heat violations (Bronx),PLUTO Bronx by BBL,18770,18709,99.7
+HPD heat complaints (Bronx),PLUTO Bronx by BBL,17414,17213,98.8
+DOB boiler filings (all),BBL via BIN bridge,19998,2896,14.5
+311 heat complaints (all),HPD violations/complaints by BBL,49846,41810,83.9

@@ -1,0 +1,442 @@
+--------------
+-- =====================================================================
+--------------
+
+Query OK, 0 rows affected (0.024 sec)
+
+--------------
+-- Property Maintenance EDA - Part III
+--------------
+
+Query OK, 0 rows affected (0.023 sec)
+
+--------------
+-- 05_workload_queries.sql : the queries the physical design is tuned for
+--------------
+
+Query OK, 0 rows affected (0.018 sec)
+
+--------------
+--
+--------------
+
+Query OK, 0 rows affected (0.018 sec)
+
+--------------
+-- Run it TWICE: once BEFORE 06_physical_design.sql and once AFTER, and
+--------------
+
+Query OK, 0 rows affected (0.018 sec)
+
+--------------
+-- compare. For each query there is
+--------------
+
+Query OK, 0 rows affected (0.017 sec)
+
+--------------
+--   EXPLAIN          -> table with the access type, index used (key) and rows examined
+--------------
+
+Query OK, 0 rows affected (0.019 sec)
+
+--------------
+--   EXPLAIN ANALYZE  -> the plan that actually ran, with real time and row counts
+--------------
+
+Query OK, 0 rows affected (0.020 sec)
+
+--------------
+-- Q1-Q5 are the queries that justified a new index; Q6 is a query that was
+--------------
+
+Query OK, 0 rows affected (0.019 sec)
+
+--------------
+-- already served by an existing key (so no index was added); Q7 is the
+--------------
+
+Query OK, 0 rows affected (0.017 sec)
+
+--------------
+-- portfolio dashboard that justified the materialized summary table.
+--------------
+
+Query OK, 0 rows affected (0.016 sec)
+
+--------------
+-- =====================================================================
+--------------
+
+Query OK, 0 rows affected (0.020 sec)
+
+--------------
+USE pm_ods
+--------------
+
+Query OK, 0 rows affected (0.026 sec)
+
+--------------
+SET @bld := (SELECT BuildingID FROM Building WHERE BBL = '2000500001')  -- one load-test building
+--------------
+
+Query OK, 0 rows affected (0.121 sec)
+
+--------------
+-- Q1. Coordinator's work queue: unfinished work orders, most urgent and oldest first
+--------------
+
+Query OK, 0 rows affected (0.019 sec)
+
+--------------
+EXPLAIN
+SELECT WorkOrderID, BuildingID, Priority, WOStatus, CreatedAt
+FROM WorkOrder
+WHERE WOStatus IN ('Open', 'Scheduled', 'In progress')
+ORDER BY Priority, CreatedAt
+LIMIT 50
+--------------
+
+*************************** 1. row ***************************
+           id: 1
+  select_type: SIMPLE
+        table: WorkOrder
+   partitions: NULL
+         type: range
+possible_keys: ix_wo_status_priority_created
+          key: ix_wo_status_priority_created
+      key_len: 1
+          ref: NULL
+         rows: 1603
+     filtered: 100.00
+        Extra: Using index condition; Using filesort
+1 row in set, 1 warning (0.067 sec)
+
+--------------
+EXPLAIN ANALYZE
+SELECT WorkOrderID, BuildingID, Priority, WOStatus, CreatedAt
+FROM WorkOrder
+WHERE WOStatus IN ('Open', 'Scheduled', 'In progress')
+ORDER BY Priority, CreatedAt
+LIMIT 50
+--------------
+
+*************************** 1. row ***************************
+EXPLAIN: -> Limit: 50 row(s)  (cost=722 rows=50) (actual time=7.94..7.95 rows=50 loops=1)
+    -> Sort: WorkOrder.Priority, WorkOrder.CreatedAt, limit input to 50 row(s) per chunk  (cost=722 rows=1603) (actual time=6.94..6.95 rows=50 loops=1)
+        -> Index range scan on WorkOrder using ix_wo_status_priority_created over (WOStatus = 'Open') OR (WOStatus = 'Scheduled') OR (WOStatus = 'In progress'), with index condition: (WorkOrder.WOStatus in ('Open','Scheduled','In progress'))  (cost=722 rows=1603) (actual time=2.99..6.64 rows=1603 loops=1)
+
+1 row in set (0.039 sec)
+
+--------------
+-- Q2. Work-order history of one building this year (building page, newest first)
+--------------
+
+Query OK, 0 rows affected (0.024 sec)
+
+--------------
+EXPLAIN
+SELECT WorkOrderID, Priority, WOStatus, CreatedAt, CompletedAt
+FROM WorkOrder
+WHERE BuildingID = @bld AND CreatedAt >= '2026-01-01'
+ORDER BY CreatedAt DESC
+--------------
+
+*************************** 1. row ***************************
+           id: 1
+  select_type: SIMPLE
+        table: WorkOrder
+   partitions: NULL
+         type: range
+possible_keys: ix_wo_building_created
+          key: ix_wo_building_created
+      key_len: 9
+          ref: NULL
+         rows: 4
+     filtered: 100.00
+        Extra: Using index condition; Backward index scan
+1 row in set, 1 warning (0.035 sec)
+
+--------------
+EXPLAIN ANALYZE
+SELECT WorkOrderID, Priority, WOStatus, CreatedAt, CompletedAt
+FROM WorkOrder
+WHERE BuildingID = @bld AND CreatedAt >= '2026-01-01'
+ORDER BY CreatedAt DESC
+--------------
+
+*************************** 1. row ***************************
+EXPLAIN: -> Index range scan on WorkOrder using ix_wo_building_created over (BuildingID = 52 AND '2026-01-01 00:00:00' <= CreatedAt) (reverse), with index condition: ((WorkOrder.BuildingID = <cache>((@bld))) and (WorkOrder.CreatedAt >= TIMESTAMP'2026-01-01 00:00:00'))  (cost=2.06 rows=4) (actual time=0.0443..0.047 rows=4 loops=1)
+
+1 row in set (0.021 sec)
+
+--------------
+-- Q3. Today's high-risk buildings from the active model (nightly ML output, view from N7)
+--------------
+
+Query OK, 0 rows affected (0.017 sec)
+
+--------------
+EXPLAIN
+SELECT RiskScoreID, BuildingID, StreetAddress, FailureProbability
+FROM v_flagged_buildings
+WHERE ScoreDate = '2026-11-29' AND RiskLevel = 'High'
+ORDER BY FailureProbability DESC
+--------------
+
+*************************** 1. row ***************************
+           id: 1
+  select_type: SIMPLE
+        table: r
+   partitions: NULL
+         type: ref
+possible_keys: ak_riskscore,fk_risk_model,ix_riskscore_date_model_prob
+          key: ix_riskscore_date_model_prob
+      key_len: 3
+          ref: const
+         rows: 2000
+     filtered: 100.00
+        Extra: Using temporary; Using filesort
+*************************** 2. row ***************************
+           id: 1
+  select_type: SIMPLE
+        table: m
+   partitions: NULL
+         type: ALL
+possible_keys: PRIMARY
+          key: NULL
+      key_len: NULL
+          ref: NULL
+         rows: 1
+     filtered: 100.00
+        Extra: Using where; Using join buffer (hash join)
+*************************** 3. row ***************************
+           id: 1
+  select_type: SIMPLE
+        table: b
+   partitions: NULL
+         type: eq_ref
+possible_keys: PRIMARY
+          key: PRIMARY
+      key_len: 4
+          ref: pm_ods.r.BuildingID
+         rows: 1
+     filtered: 100.00
+        Extra: NULL
+3 rows in set, 1 warning (0.030 sec)
+
+--------------
+EXPLAIN ANALYZE
+SELECT RiskScoreID, BuildingID, StreetAddress, FailureProbability
+FROM v_flagged_buildings
+WHERE ScoreDate = '2026-11-29' AND RiskLevel = 'High'
+ORDER BY FailureProbability DESC
+--------------
+
+*************************** 1. row ***************************
+EXPLAIN: -> Sort: v_flagged_buildings.FailureProbability DESC  (actual time=9.56..9.58 rows=312 loops=1)
+    -> Stream results  (cost=1600 rows=2000) (actual time=7.29..9.43 rows=312 loops=1)
+        -> Nested loop inner join  (cost=1600 rows=2000) (actual time=7.28..9.3 rows=312 loops=1)
+            -> Filter: ((case when (r.FailureProbability >= m.RiskThreshold) then 'High' when (r.FailureProbability >= (m.RiskThreshold / 2)) then 'Medium' else 'Low' end) = 'High')  (cost=900 rows=2000) (actual time=7.26..8.56 rows=312 loops=1)
+                -> Inner hash join (m.ModelID = r.ModelID)  (cost=900 rows=2000) (actual time=7.25..7.43 rows=2000 loops=1)
+                    -> Filter: (0 <> m.IsActive)  (cost=190e-6 rows=1) (actual time=0.0302..0.0351 rows=1 loops=1)
+                        -> Table scan on m  (cost=190e-6 rows=1) (actual time=0.0275..0.032 rows=1 loops=1)
+                    -> Hash
+                        -> Index lookup on r using ix_riskscore_date_model_prob (ScoreDate=DATE'2026-11-29')  (cost=700 rows=2000) (actual time=0.733..5.86 rows=2000 loops=1)
+            -> Single-row index lookup on b using PRIMARY (BuildingID=r.BuildingID)  (cost=0.25 rows=1) (actual time=0.00213..0.00217 rows=1 loops=312)
+
+1 row in set (0.030 sec)
+
+--------------
+-- Q4. Open class C (immediately hazardous) violations per building (compliance report)
+--------------
+
+Query OK, 0 rows affected (0.022 sec)
+
+--------------
+EXPLAIN
+SELECT BuildingID, COUNT(*) AS open_class_c
+FROM CityViolation
+WHERE ViolationStatus = 'Open' AND ViolationClass = 'C'
+GROUP BY BuildingID
+--------------
+
+*************************** 1. row ***************************
+           id: 1
+  select_type: SIMPLE
+        table: CityViolation
+   partitions: NULL
+         type: ref
+possible_keys: fk_violation_building,fk_violation_unit,ix_violation_status_class_bldg
+          key: ix_violation_status_class_bldg
+      key_len: 2
+          ref: const,const
+         rows: 1001
+     filtered: 100.00
+        Extra: Using where; Using index
+1 row in set, 1 warning (0.023 sec)
+
+--------------
+EXPLAIN ANALYZE
+SELECT BuildingID, COUNT(*) AS open_class_c
+FROM CityViolation
+WHERE ViolationStatus = 'Open' AND ViolationClass = 'C'
+GROUP BY BuildingID
+--------------
+
+*************************** 1. row ***************************
+EXPLAIN: -> Group aggregate: count(0)  (cost=201 rows=1001) (actual time=0.0479..0.808 rows=601 loops=1)
+    -> Filter: ((CityViolation.ViolationClass = 'C') and (CityViolation.ViolationStatus = 'Open'))  (cost=101 rows=1001) (actual time=0.0432..0.673 rows=1001 loops=1)
+        -> Covering index lookup on CityViolation using ix_violation_status_class_bldg (ViolationStatus='Open', ViolationClass='C')  (cost=101 rows=1001) (actual time=0.0413..0.42 rows=1001 loops=1)
+
+1 row in set (0.020 sec)
+
+--------------
+-- Q5. Triage list: open tenant requests not yet linked to a work order, oldest first
+--------------
+
+Query OK, 0 rows affected (0.020 sec)
+
+--------------
+EXPLAIN
+SELECT RequestID, UnitID, Category, Urgency, SubmittedAt
+FROM RepairRequest
+WHERE RequestStatus = 'Open' AND WorkOrderID IS NULL
+ORDER BY SubmittedAt
+LIMIT 100
+--------------
+
+*************************** 1. row ***************************
+           id: 1
+  select_type: SIMPLE
+        table: RepairRequest
+   partitions: NULL
+         type: range
+possible_keys: fk_rr_wo,ix_rr_status_submitted
+          key: ix_rr_status_submitted
+      key_len: 1
+          ref: NULL
+         rows: 10004
+     filtered: 24.86
+        Extra: Using index condition; Using where
+1 row in set, 1 warning (0.159 sec)
+
+--------------
+EXPLAIN ANALYZE
+SELECT RequestID, UnitID, Category, Urgency, SubmittedAt
+FROM RepairRequest
+WHERE RequestStatus = 'Open' AND WorkOrderID IS NULL
+ORDER BY SubmittedAt
+LIMIT 100
+--------------
+
+*************************** 1. row ***************************
+EXPLAIN: -> Limit: 100 row(s)  (cost=369 rows=100) (actual time=12.4..12.5 rows=100 loops=1)
+    -> Filter: (RepairRequest.WorkOrderID is null)  (cost=369 rows=2487) (actual time=11.5..11.5 rows=100 loops=1)
+        -> Index range scan on RepairRequest using ix_rr_status_submitted over (RequestStatus = 'Open'), with index condition: (RepairRequest.RequestStatus = 'Open')  (cost=369 rows=10004) (actual time=11.5..11.5 rows=100 loops=1)
+
+1 row in set (0.097 sec)
+
+--------------
+-- Q6. Risk trend of one building for the last 30 scores (already uses ak_riskscore)
+--------------
+
+Query OK, 0 rows affected (0.020 sec)
+
+--------------
+EXPLAIN
+SELECT ScoreDate, FailureProbability
+FROM RiskScore
+WHERE BuildingID = @bld AND ModelID = 1
+ORDER BY ScoreDate DESC
+LIMIT 30
+--------------
+
+*************************** 1. row ***************************
+           id: 1
+  select_type: SIMPLE
+        table: RiskScore
+   partitions: NULL
+         type: ref
+possible_keys: ak_riskscore,fk_risk_model
+          key: ak_riskscore
+      key_len: 6
+          ref: const,const
+         rows: 180
+     filtered: 100.00
+        Extra: Backward index scan
+1 row in set, 1 warning (0.034 sec)
+
+--------------
+EXPLAIN ANALYZE
+SELECT ScoreDate, FailureProbability
+FROM RiskScore
+WHERE BuildingID = @bld AND ModelID = 1
+ORDER BY ScoreDate DESC
+LIMIT 30
+--------------
+
+*************************** 1. row ***************************
+EXPLAIN: -> Limit: 30 row(s)  (cost=63 rows=30) (actual time=1.73..1.74 rows=30 loops=1)
+    -> Index lookup on RiskScore using ak_riskscore (BuildingID=(@bld), ModelID=1) (reverse)  (cost=63 rows=180) (actual time=1.73..1.74 rows=30 loops=1)
+
+1 row in set (0.024 sec)
+
+--------------
+-- Q7. Portfolio dashboard: for every building, its latest risk score, open work
+--------------
+
+Query OK, 0 rows affected (0.020 sec)
+
+--------------
+--     orders, open class C violations and open repair requests (computed live)
+--------------
+
+Query OK, 0 rows affected (0.022 sec)
+
+--------------
+EXPLAIN ANALYZE
+SELECT b.BuildingID, b.StreetAddress,
+       lr.ScoreDate, lr.FailureProbability,
+       (SELECT COUNT(*) FROM WorkOrder w
+         WHERE w.BuildingID = b.BuildingID AND w.WOStatus IN ('Open','Scheduled','In progress')) AS open_work_orders,
+       (SELECT COUNT(*) FROM CityViolation v
+         WHERE v.BuildingID = b.BuildingID AND v.ViolationStatus = 'Open' AND v.ViolationClass = 'C') AS open_class_c,
+       (SELECT COUNT(*) FROM RepairRequest r JOIN Unit u ON u.UnitID = r.UnitID
+         WHERE u.BuildingID = b.BuildingID AND r.RequestStatus = 'Open') AS open_requests
+FROM Building b
+LEFT JOIN (SELECT r.BuildingID, r.ScoreDate, r.FailureProbability
+           FROM RiskScore r
+           JOIN (SELECT BuildingID, MAX(ScoreDate) AS ScoreDate
+                 FROM RiskScore r2 JOIN PredictionModel m ON m.ModelID = r2.ModelID AND m.IsActive
+                 GROUP BY BuildingID) last
+             ON last.BuildingID = r.BuildingID AND last.ScoreDate = r.ScoreDate
+           JOIN PredictionModel m ON m.ModelID = r.ModelID AND m.IsActive) lr
+  ON lr.BuildingID = b.BuildingID
+ORDER BY lr.FailureProbability DESC
+LIMIT 25
+--------------
+
+*************************** 1. row ***************************
+EXPLAIN: -> Limit: 25 row(s)  (actual time=951..951 rows=25 loops=1)
+    -> Sort: lr.FailureProbability DESC, limit input to 25 row(s) per chunk  (actual time=951..951 rows=25 loops=1)
+        -> Stream results  (cost=206 rows=0) (actual time=750..949 rows=2002 loops=1)
+            -> Nested loop left join  (cost=206 rows=0) (actual time=750..772 rows=2002 loops=1)
+                -> Table scan on b  (cost=204 rows=2002) (actual time=0.87..1.97 rows=2002 loops=1)
+                -> Nested loop inner join  (cost=269568 rows=0) (actual time=0.383..0.384 rows=1 loops=2002)
+                    -> Nested loop inner join  (cost=134784 rows=0) (actual time=0.376..0.377 rows=1 loops=2002)
+                        -> Filter: (0 <> m.IsActive)  (cost=944e-6 rows=1) (actual time=0.00149..0.0021 rows=1 loops=2002)
+                            -> Table scan on m  (cost=944e-6 rows=1) (actual time=0.00128..0.00182 rows=1 loops=2002)
+                        -> Index lookup on last using <auto_key1> (BuildingID=b.BuildingID)  (cost=0.25..67.3 rows=269) (actual time=0.375..0.375 rows=1 loops=2002)
+                            -> Materialize  (cost=0..0 rows=0) (actual time=748..748 rows=2002 loops=1)
+                                -> Table scan on <temporary>  (actual time=745..745 rows=2002 loops=1)
+                                    -> Aggregate using temporary table  (actual time=745..745 rows=2002 loops=1)
+                                        -> Nested loop inner join  (cost=36688 rows=359424) (actual time=15.3..638 rows=360002 loops=1)
+                                            -> Filter: (0 <> m.IsActive)  (cost=0.35 rows=1) (actual time=0.0246..0.0286 rows=1 loops=1)
+                                                -> Table scan on m  (cost=0.35 rows=1) (actual time=0.0217..0.0252 rows=1 loops=1)
+                                            -> Index lookup on r2 using fk_risk_model (ModelID=m.ModelID)  (cost=36687 rows=359424) (actual time=15.3..612 rows=360002 loops=1)
+                    -> Single-row index lookup on r using ak_riskscore (BuildingID=b.BuildingID, ModelID=m.ModelID, ScoreDate=`last`.ScoreDate)  (cost=0.25 rows=1) (actual time=0.00605..0.00609 rows=1 loops=2002)
+
+1 row in set, 3 warnings (1.030 sec)
+
+Bye

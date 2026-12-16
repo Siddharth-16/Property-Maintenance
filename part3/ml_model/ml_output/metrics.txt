@@ -1,0 +1,30 @@
+HEAT-VIOLATION RISK MODEL - Bronx multi-family buildings
+Feature cut-off: 2026-10-01 (features use only earlier data)
+Buildings: 23,308   with a class C heat violation after the cut-off: 663 (2.8%)
+Train: 17,481 buildings   Test: 5,827 buildings (stratified, seed 42)
+
+Model                                   ROC AUC   PR AUC  Prec@top5%  Recall@top5%
+Baseline rule (past class C count)        0.739    0.132       17.5%         30.7%
+Logistic regression                       0.854    0.158       19.2%         33.7%
+Gradient boosting                         0.866    0.171       18.9%         33.1%
+(top 5% = the 291 highest-scored test buildings; random choice would give precision 2.8%)
+
+Selected model: Gradient boosting (highest PR AUC on the test set)
+Risk threshold (top 5% of training scores): 0.7796
+Confusion matrix on test at that threshold: TP=53  FP=223  FN=113  TN=5438
+  precision 19.2%, recall 31.9%
+
+Bias check - Same model without complaint features: ROC AUC 0.864, PR AUC 0.165, Prec@top5% 19.2%
+  (change vs. selected model: PR AUC -0.006)
+
+Top inputs (permutation importance, drop in PR AUC):
+  Days since last heat violation                      0.0441
+  Residential units                                   0.0337
+  'Heating system access' violations, last 12 months  0.0269
+  Class C heat violations, last 12 months             0.0099
+  HPD heat complaints, last 12 months                 0.0063
+  HPD heat complaints, last heat season               0.0042
+
+Top 10% of scores catch 49.4% of the test buildings that got a violation.
+
+Scored 23,308 buildings: 1,325 High, 5,679 Medium, 16,304 Low
