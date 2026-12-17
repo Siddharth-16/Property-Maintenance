@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>{% block title %}Property maintenance{% endblock %} - pm_ods</title>
+<style>
+  body { font-family: -apple-system, "Segoe UI", Arial, sans-serif; margin: 0; color: #222; }
+  nav { background: #24364b; padding: 10px 24px; }
+  nav a { color: #fff; margin-right: 20px; text-decoration: none; font-weight: 600; }
+  nav .who { color: #fff; float: right; }
+  nav .who a { margin: 0; text-decoration: underline; }
+  .pick { display: inline-block; width: 300px; margin: 6px 10px 6px 0; padding: 12px 14px; text-align: left; border: 1px solid #999; border-radius: 6px; background: #fff; cursor: pointer; font-size: 15px; }
+  .pick:hover { background: #eef3fa; }
+  .pick b { display: block; font-size: 17px; }
+  main { padding: 16px 24px 40px; max-width: 1100px; }
+  table { border-collapse: collapse; width: 100%; margin: 8px 0 20px; }
+  th, td { border-bottom: 1px solid #ddd; padding: 6px 8px; text-align: left; vertical-align: top; font-size: 14px; }
+  th { background: #f2f4f7; }
+  .banner { padding: 10px 14px; border-radius: 4px; margin: 10px 0; }
+  .cold { background: #e3effc; border: 1px solid #7aa7d9; }
+  .info { background: #f4f4f4; border: 1px solid #ccc; }
+  .err { background: #fdecea; border: 1px solid #e0a39c; }
+  .High { color: #b3261e; font-weight: 700; }
+  .Medium { color: #a15c00; font-weight: 700; }
+  form p { margin: 8px 0; }
+  label { display: inline-block; min-width: 150px; vertical-align: top; }
+  textarea, input[type=text], select { width: 380px; }
+  button { padding: 6px 14px; }
+  small, .muted { color: #666; }
+</style>
+</head>
+<body>
+<nav>
+  {% if demo_user %}
+    {% if demo_user.role == "tenant" %}<a href="{% url 'tenant_request' %}">Report a problem</a>{% endif %}
+    {% if demo_user.role == "coordinator" %}<a href="{% url 'coordinator' %}">Requests and risk queue</a>{% endif %}
+    {% if demo_user.role == "technician" %}<a href="{% url 'technician' %}">My jobs</a>{% endif %}
+    <span class="who">{{ demo_user.name }} ({{ demo_user.role_label }}) &middot; <a href="{% url 'sign_out' %}">Switch role</a></span>
+  {% else %}
+    <a href="{% url 'home' %}">Demo sign-in</a>
+  {% endif %}
+</nav>
+<main>{% block content %}{% endblock %}</main>
+</body>
+</html>

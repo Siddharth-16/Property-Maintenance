@@ -1,0 +1,23 @@
+{% extends "maintenance/base.html" %}
+{% block title %}Report a problem{% endblock %}
+{% block content %}
+<h1>Report a heat or hot-water problem</h1>
+{% if lt %}
+<p>{{ lt.tenantid.firstname }} {{ lt.tenantid.lastname }} &middot; unit {{ lt.leaseid.unitid.unitnumber }}, {{ lt.leaseid.unitid.buildingid.streetaddress }}</p>
+<form method="post">{% csrf_token %}
+  {{ form.as_p }}
+  <button type="submit">Submit request</button>
+</form>
+
+<h2>My requests</h2>
+<table>
+  <tr><th>#</th><th>Submitted</th><th>Category</th><th>Urgency</th><th>Status</th></tr>
+  {% for r in mine %}
+  <tr><td>{{ r.requestid }}</td><td>{{ r.submittedat|date:"Y-m-d H:i" }}</td><td>{{ r.category }}</td><td>{{ r.urgency }}</td><td>{{ r.requeststatus }}</td></tr>
+  {% empty %}<tr><td colspan="5">No requests yet.</td></tr>
+  {% endfor %}
+</table>
+{% else %}
+<div class="banner err">No active lease found for this demo tenant. Run part4/sql/11_part4_demo_data.sql once.</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,23 @@
+{% extends "maintenance/base.html" %}
+{% block title %}My jobs{% endblock %}
+{% block content %}
+<h1>My jobs - {% if me %}{{ me.firstname }} {{ me.lastname }} ({{ me.trade }}){% endif %}</h1>
+<p class="muted">These pages connect to the database as app_technician (pm_technician).</p>
+<table>
+  <tr><th>#</th><th>Building / unit</th><th>Origin</th><th>Type</th><th>Priority</th><th>Status</th><th>Summary</th><th></th></tr>
+  {% for a in jobs %}{% with wo=a.workorderid %}
+  <tr><td>{{ wo.workorderid }}</td><td>{{ wo.buildingid.streetaddress }}{% if wo.unitid %} / {{ wo.unitid.unitnumber }}{% endif %}</td>
+      <td>{{ wo.origin }}</td><td>{{ wo.worktype }}</td><td>{{ wo.priority }}</td><td>{{ wo.wostatus }}</td><td>{{ wo.problemsummary }}</td>
+      <td><a href="{% url 'technician_job' wo.workorderid %}">Open</a></td></tr>
+  {% endwith %}{% empty %}<tr><td colspan="8">No open jobs.</td></tr>
+  {% endfor %}
+</table>
+<h2>Recently completed</h2>
+<table>
+  <tr><th>#</th><th>Building</th><th>Completed</th><th>Failure code</th></tr>
+  {% for a in done %}{% with wo=a.workorderid %}
+  <tr><td>{{ wo.workorderid }}</td><td>{{ wo.buildingid.streetaddress }}</td><td>{{ wo.completedat|date:"Y-m-d H:i" }}</td><td>{{ wo.failurecode_id|default:"-" }}</td></tr>
+  {% endwith %}{% empty %}<tr><td colspan="4">None.</td></tr>
+  {% endfor %}
+</table>
+{% endblock %}

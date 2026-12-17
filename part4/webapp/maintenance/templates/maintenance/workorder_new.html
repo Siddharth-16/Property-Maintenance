@@ -1,0 +1,19 @@
+{% extends "maintenance/base.html" %}
+{% block title %}New work order{% endblock %}
+{% block content %}
+<h1>New work order - {{ building.streetaddress }}</h1>
+{% if error %}<div class="banner err">{{ error }}</div>{% endif %}
+<table>
+  <tr><th>#</th><th>Unit</th><th>Category</th><th>Urgency</th><th>Description</th></tr>
+  {% for r in requests %}
+  <tr><td>{{ r.requestid }}</td><td>{{ r.unitid.unitnumber }}</td><td>{{ r.category }}</td><td>{{ r.urgency }}</td><td>{{ r.description }}</td></tr>
+  {% endfor %}
+</table>
+{% if not error %}
+<form method="post">{% csrf_token %}
+  {% for r in requests %}<input type="hidden" name="request_ids" value="{{ r.requestid }}">{% endfor %}
+  {{ form.as_p }}
+  <button type="submit" name="create" value="1">Create work order and assign</button>
+</form>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,44 @@
+{% extends "maintenance/base.html" %}
+{% block title %}{{ b.streetaddress }}{% endblock %}
+{% block content %}
+<h1>{{ b.streetaddress }}</h1>
+<p class="muted">BBL {{ b.bbl }} &middot; built {{ b.yearbuilt }} &middot; {{ b.numfloors }} floors &middot; heating {{ b.heatingfuel }}</p>
+{% include "maintenance/_cold.html" %}
+
+<h2>Heat-violation risk</h2>
+{% if flag %}
+<p>Score <b>{{ flag.failureprobability }}</b> - <span class="{{ flag.risklevel }}">{{ flag.risklevel }}</span>
+   (threshold {{ flag.riskthreshold }}, scored {{ flag.scoredate }})</p>
+{% if score.explanation %}
+<table>
+  <tr><th>Top factor behind the score</th><th>Value</th><th>Raises risk by</th></tr>
+  {% for e in score.explanation %}<tr><td>{{ e.factor }}</td><td>{{ e.value }}</td><td>{{ e.raises_risk_by }}</td></tr>{% endfor %}
+</table>
+{% endif %}
+{% if flag.risklevel != "Low" %}
+  {% if has_open_wo %}<p class="muted">This building already has an open work order.</p>
+  {% else %}<p><a href="{% url 'predictive_new' flag.riskscoreid %}">Create predictive work order</a></p>{% endif %}
+{% endif %}
+{% else %}
+<p class="muted">No score from the active model (the model scores Bronx buildings with a real BBL).</p>
+{% endif %}
+
+<h2>Open repair requests</h2>
+<p class="muted">Shown next to the score; tenant requests are business data and are not model inputs.</p>
+<table>
+  <tr><th>#</th><th>Submitted</th><th>Unit</th><th>Category</th><th>Urgency</th><th>Work order</th></tr>
+  {% for r in open_requests %}
+  <tr><td>{{ r.requestid }}</td><td>{{ r.submittedat|date:"Y-m-d H:i" }}</td><td>{{ r.unitid.unitnumber }}</td><td>{{ r.category }}</td><td>{{ r.urgency }}</td><td>{{ r.workorderid_id|default:"-" }}</td></tr>
+  {% empty %}<tr><td colspan="6">None.</td></tr>
+  {% endfor %}
+</table>
+
+<h2>Latest work orders</h2>
+<table>
+  <tr><th>#</th><th>Created</th><th>Origin</th><th>Type</th><th>Priority</th><th>Status</th><th>Summary</th></tr>
+  {% for w in history %}
+  <tr><td>{{ w.workorderid }}</td><td>{{ w.createdat|date:"Y-m-d H:i" }}</td><td>{{ w.origin }}</td><td>{{ w.worktype }}</td><td>{{ w.priority }}</td><td>{{ w.wostatus }}</td><td>{{ w.problemsummary }}</td></tr>
+  {% empty %}<tr><td colspan="7">None.</td></tr>
+  {% endfor %}
+</table>
+{% endblock %}

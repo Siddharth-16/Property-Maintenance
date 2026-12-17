@@ -49,7 +49,8 @@ TEMPLATES = [{
     "BACKEND": "django.template.backends.django.DjangoTemplates",
     "DIRS": [],
     "APP_DIRS": True,
-    "OPTIONS": {"context_processors": ["django.template.context_processors.request"]},
+    "OPTIONS": {"context_processors": ["django.template.context_processors.request",
+                                    "maintenance.roles.context"]},   # demo sign-in
 }]
 
 WSGI_APPLICATION = 'pmapp.wsgi.application'
@@ -62,13 +63,29 @@ DATABASES = {
     "default": {
         "ENGINE": "django.db.backends.mysql",
         "NAME": os.environ["DB_NAME"],
-        "USER": os.environ.get("DB_USER", "dreyes"),
+        "USER": os.environ.get("DB_USER", "app_coordinator"),
         "PASSWORD": os.environ["DB_PASSWORD"],
         "HOST": os.environ["RDS_HOST"],
         "PORT": "3306",
         "OPTIONS": {"charset": "utf8mb4"},
-    }
+    },
+    # Part 4: the technician pages log in as app_technician (pm_technician role), so the
+    # Part 3 column grants apply inside the app as well
+    "technician": {
+        "ENGINE": "django.db.backends.mysql",
+        "NAME": os.environ["DB_NAME"],
+        "USER": os.environ.get("TECH_DB_USER", "app_technician"),
+        "PASSWORD": os.environ.get("TECH_DB_PASSWORD", ""),
+        "HOST": os.environ["RDS_HOST"],
+        "PORT": "3306",
+        "OPTIONS": {"charset": "utf8mb4"},
+    },
 }
+
+# Part 4: the people using the coordinator and technician pages (Staff and Technician rows).
+# The database logins above are service accounts for the app, not personal accounts.
+COORDINATOR_STAFF_ID = int(os.environ.get("COORDINATOR_STAFF_ID", "1"))   # Dana Reyes, the coordinator using the app
+TECHNICIAN_ID = int(os.environ.get("TECHNICIAN_ID", "2"))                 # Tom Walsh, the technician using the app
 
 
 # Password validation

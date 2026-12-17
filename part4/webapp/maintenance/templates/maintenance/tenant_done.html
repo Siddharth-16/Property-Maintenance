@@ -1,0 +1,10 @@
+{% extends "maintenance/base.html" %}
+{% block content %}
+<h1>Request received</h1>
+<div class="banner info">
+  Request <b>#{{ rr.requestid }}</b> for unit {{ lt.leaseid.unitid.unitnumber }},
+  {{ lt.leaseid.unitid.buildingid.streetaddress }} - {{ rr.category }} ({{ rr.urgency }}), status {{ rr.requeststatus }}.
+</div>
+<p>Thank you, {{ lt.tenantid.firstname }}. The building's coordinator will schedule a technician.</p>
+<p><a href="{% url 'tenant_request' %}">Back to my requests</a></p>
+{% endblock %}

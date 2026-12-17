@@ -1,0 +1,52 @@
+{% extends "maintenance/base.html" %}
+{% block title %}Coordinator{% endblock %}
+{% block content %}
+<h1>Coordinator - Dana Reyes</h1>
+{% include "maintenance/_cold.html" %}
+
+<h2>Risk queue (UC4)</h2>
+<p class="muted">High and Medium risk buildings of the active model with no open work order.</p>
+<table>
+  <tr><th>Building</th><th>Risk</th><th>Score</th><th>Open class C violations</th><th>Open requests</th><th>Scored</th><th></th></tr>
+  {% for b in queue %}
+  <tr>
+    <td><a href="{% url 'building' b.buildingid_id %}">{{ b.streetaddress }}</a></td>
+    <td class="{{ b.risklevel }}">{{ b.risklevel }}</td>
+    <td>{{ b.failureprobability }}</td>
+    <td>{{ b.openclasscviolations }}</td>
+    <td>{{ b.openrepairrequests }}</td>
+    <td>{{ b.latestscoredate }}</td>
+    <td>{% if b.flag %}<a href="{% url 'predictive_new' b.flag.riskscoreid %}">Create predictive work order</a>{% endif %}</td>
+  </tr>
+  {% empty %}
+  <tr><td colspan="7">No flagged building without an open work order.</td></tr>
+  {% endfor %}
+</table>
+
+<h2>Open repair requests (UC2)</h2>
+<p class="muted">Latest 50 requests not yet on a work order. Tick requests from one building and create one work order for them.</p>
+<form method="get" action="{% url 'workorder_new' %}">
+<table>
+  <tr><th></th><th>#</th><th>Submitted</th><th>Building / unit</th><th>Category</th><th>Urgency</th><th>Description</th><th></th></tr>
+  {% for r in open_requests %}
+  <tr>
+    <td><input type="checkbox" name="request_ids" value="{{ r.requestid }}"></td>
+    <td>{{ r.requestid }}</td>
+    <td>{{ r.submittedat|date:"Y-m-d H:i" }}</td>
+    <td><a href="{% url 'building' r.unitid.buildingid_id %}">{{ r.unitid.buildingid.streetaddress }}</a> / {{ r.unitid.unitnumber }}</td>
+    <td>{{ r.category }}</td>
+    <td>{{ r.urgency }}</td>
+    <td>{{ r.description|truncatechars:70 }}</td>
+    <td><button type="submit" form="dup-{{ r.requestid }}">Duplicate</button></td>
+  </tr>
+  {% empty %}
+  <tr><td colspan="8">No open requests.</td></tr>
+  {% endfor %}
+</table>
+<button type="submit">Create work order from selected requests</button>
+</form>
+{# one small POST form per "Duplicate" button (HTML forms cannot be nested) #}
+{% for r in open_requests %}
+<form id="dup-{{ r.requestid }}" method="post" action="{% url 'mark_duplicate' r.requestid %}">{% csrf_token %}</form>
+{% endfor %}
+{% endblock %}

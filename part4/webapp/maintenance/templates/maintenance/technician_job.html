@@ -1,0 +1,21 @@
+{% extends "maintenance/base.html" %}
+{% block title %}Job {{ wo.workorderid }}{% endblock %}
+{% block content %}
+<h1>Work order #{{ wo.workorderid }} - {{ wo.buildingid.streetaddress }}{% if wo.unitid %} / {{ wo.unitid.unitnumber }}{% endif %}</h1>
+<p>{{ wo.origin }} / {{ wo.worktype }}, priority {{ wo.priority }}, status <b>{{ wo.wostatus }}</b></p>
+<p>{{ wo.problemsummary }}</p>
+{% if used %}
+<table><tr><th>Part</th><th>Qty</th><th>Unit cost</th></tr>
+{% for u in used %}<tr><td>{{ u.partid.partnumber }}</td><td>{{ u.quantity }}</td><td>{{ u.unitcostatuse }}</td></tr>{% endfor %}
+</table>
+{% endif %}
+{% if wo.wostatus != "Completed" and wo.wostatus != "Cancelled" %}
+<h2>Record the result</h2>
+<form method="post">{% csrf_token %}
+  {{ form.as_p }}
+  <button type="submit">Mark work order completed</button>
+</form>
+{% else %}
+<p class="muted">Completed {{ wo.completedat|date:"Y-m-d H:i" }}. {{ wo.resolutionnotes }}</p>
+{% endif %}
+{% endblock %}
