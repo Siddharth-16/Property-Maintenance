@@ -24,7 +24,6 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY", "dev-only-not-secret")
 
 # SECURITY WARNING: don't run with debug turned on in production!
-# Part 4: off on the server (DJANGO_DEBUG=0), on for local development
 DEBUG = os.environ.get("DJANGO_DEBUG", "1") == "1"
 
 ALLOWED_HOSTS = [h for h in os.environ.get("DJANGO_ALLOWED_HOSTS", "127.0.0.1,localhost").split(",") if h]
@@ -51,7 +50,7 @@ TEMPLATES = [{
     "DIRS": [],
     "APP_DIRS": True,
     "OPTIONS": {"context_processors": ["django.template.context_processors.request",
-                                    "maintenance.roles.context"]},   # demo sign-in
+                                    "maintenance.roles.context"]},
 }]
 
 WSGI_APPLICATION = 'pmapp.wsgi.application'
@@ -70,8 +69,7 @@ DATABASES = {
         "PORT": "3306",
         "OPTIONS": {"charset": "utf8mb4"},
     },
-    # Part 4: the technician pages log in as app_technician (pm_technician role), so the
-    # Part 3 column grants apply inside the app as well
+    # restricted login used by the technician pages
     "technician": {
         "ENGINE": "django.db.backends.mysql",
         "NAME": os.environ["DB_NAME"],
@@ -83,10 +81,8 @@ DATABASES = {
     },
 }
 
-# Part 4: the people using the coordinator and technician pages (Staff and Technician rows).
-# The database logins above are service accounts for the app, not personal accounts.
-COORDINATOR_STAFF_ID = int(os.environ.get("COORDINATOR_STAFF_ID", "1"))   # Dana Reyes, the coordinator using the app
-TECHNICIAN_ID = int(os.environ.get("TECHNICIAN_ID", "2"))                 # Tom Walsh, the technician using the app
+# Staff row of the coordinator using the coordinator pages
+COORDINATOR_STAFF_ID = int(os.environ.get("COORDINATOR_STAFF_ID", "1"))
 
 
 # Password validation

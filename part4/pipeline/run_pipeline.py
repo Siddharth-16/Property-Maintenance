@@ -1,25 +1,19 @@
-"""
-Part IV - the data-driven module (UC3). Runs every night from cron.
+"""Nightly data pipeline: refresh the outside data and retrain the risk model
+when its training data changed.
 
-  1. Fetch the NWS forecast into WeatherForecast              (etl_loader)
-  2. Download the six outside datasets                        (fetch_open_data.py)
+  1. Fetch the NWS forecast into WeatherForecast
+  2. Download the six outside datasets
   3. Compare each file's SHA-256 with DataSource.LastFileSha256
-  4. If a training dataset changed (or --force):
-       a. rebuild the lake: Part II build_lake.py <downloads> <lake> <date>
-       b. retrain:          Part III heat_risk_model.py --write-db --version <next>   (ml_job)
-       c. store the new fingerprints and LastLoadedAt          (etl_loader)
-       d. optionally copy the lake to S3 (--sync-s3)
-     Otherwise nothing is retrained.
-  5. Refresh the dashboard summary: CALL sp_refresh_building_risk_summary()   (ml_job)
+  4. If a training dataset changed (or --force): rebuild the lake, retrain and
+     register the next model version, then store the new fingerprints
+  5. Refresh BuildingRiskSummary
 
-Fingerprints are stored only after the retrain succeeded, so a failed night
-leaves the old ones in place and the next run tries again.
+Fingerprints are stored only after a successful retrain, so a failed run is
+retried the next night.
 
-Usage (from the repo root, after `source part4/.env`):
+Usage:
     python part4/pipeline/run_pipeline.py --downloads ~/pm_downloads --lake ~/pm_lake/datalake
-    ... --force            retrain even if nothing changed
-    ... --skip-download    reuse today's download folder
-    ... --sync-s3 s3://datalake-anajwala-gohil
+        [--force] [--skip-download] [--sync-s3 s3://bucket]
 """
 import argparse
 import hashlib
@@ -38,7 +32,7 @@ BUILD_LAKE = REPO / "part2" / "data_lake" / "datalake" / "scripts" / "build_lake
 MODEL = REPO / "part3" / "ml_model" / "heat_risk_model.py"
 MODEL_NAME = "heat-violation-risk"
 
-# downloaded file -> DataSource.SourceName (rows from Part II 03_sample_data.sql)
+# downloaded file -> DataSource.SourceName
 SOURCES = {
     "hpd_violations.csv": "HPD Housing Maintenance Code Violations",
     "hpd_complaints.csv": "HPD Housing Maintenance Code Complaints and Problems",
@@ -47,7 +41,7 @@ SOURCES = {
     "nyc311_heat.csv": "311 Service Requests - HEAT/HOT WATER",
     "daily-summaries.csv": "NOAA GHCN Daily - Central Park (USW00094728)",
 }
-# the model's inputs; 311 and NOAA feed only the Athena analytics
+# model inputs; 311 and NOAA data are used only for analytics
 TRAINING = {"hpd_violations.csv", "hpd_complaints.csv", "dob_boiler_inspections.csv", "pluto_bronx.csv"}
 
 

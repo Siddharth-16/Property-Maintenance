@@ -1,10 +1,6 @@
-"""
-Part IV - fetch the 7-day forecast for Central Park from the National Weather
-Service (UC3, first task) and store the overnight lows in WeatherForecast.
-
-The raw JSON is kept in the lake (raw/nws/forecast/ingest_date=<day>/), and
-the nightly lows go to RDS, where the cold-snap rule (view v_cold_snap) reads
-them. Runs as etl_loader.
+"""Fetch the 7-day forecast for Central Park from the National Weather Service
+and store the overnight lows in WeatherForecast. The raw JSON is kept in the
+lake under raw/nws/forecast/ingest_date=<day>/.
 
 Usage:
     python fetch_forecast.py --lake ~/pm_lake/datalake
@@ -19,7 +15,7 @@ from db import connect
 
 POINT = "https://api.weather.gov/points/40.7826,-73.9656"   # Central Park
 SOURCE_NAME = "NWS 7-day forecast - Central Park"
-HEADERS = {"User-Agent": "pm-ods-pipeline (NYU DMS course project)",
+HEADERS = {"User-Agent": "pm-ods-pipeline",
            "Accept": "application/geo+json"}
 
 
@@ -30,9 +26,8 @@ def get_json(url):
 
 
 def nightly_lows(periods):
-    """One row per night: {date: (low, high)}. A night period that starts
-    before noon (e.g. 'Overnight' at 2 am) is the rest of the previous
-    night, so it belongs to the previous date."""
+    """{date: (low, high)} per night. A night period starting before noon
+    ('Overnight') belongs to the previous date."""
     lows, highs = {}, {}
     for p in periods:
         start = datetime.fromisoformat(p["startTime"])
@@ -63,7 +58,7 @@ def fetch_and_store(lake=None, day=None):
     cur.execute("SELECT DataSourceID FROM DataSource WHERE SourceName = %s", (SOURCE_NAME,))
     found = cur.fetchone()
     if not found:
-        raise SystemExit(f"DataSource row '{SOURCE_NAME}' missing - run 10_part4_schema.sql first.")
+        raise SystemExit(f"DataSource row '{SOURCE_NAME}' not found.")
     source_id = found[0]
     for d, (lo, hi) in sorted(rows.items()):
         cur.execute("""

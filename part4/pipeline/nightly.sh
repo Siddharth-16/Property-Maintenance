@@ -1,7 +1,6 @@
 #!/bin/bash
-# Part IV - cron entry point for the nightly pipeline (UC3).
-# crontab -e, then add:
-#   0 2 * * * /bin/bash /Users/siddharth/Downloads/dms-project/part4/pipeline/nightly.sh
+# Runs the nightly pipeline. Schedule with cron, e.g.:
+#   0 2 * * * /bin/bash /path/to/dms-project/part4/pipeline/nightly.sh
 REPO="$(cd "$(dirname "$0")/../.." && pwd)"
 cd "$REPO" || exit 1
 source part4/.env

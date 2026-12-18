@@ -1,11 +1,9 @@
 {% extends "maintenance/base.html" %}
-{% block title %}Demo sign-in{% endblock %}
+{% block title %}Sign in{% endblock %}
 {% block content %}
-<h1>Property maintenance - heat and hot water</h1>
-<div class="banner info"><b>Demo sign-in:</b> choose who you are; there are no passwords.
-  This only decides which pages you see. What each page may do to the data is enforced by its
-  own database login (app_coordinator, app_technician).</div>
-{% if next %}<div class="banner err">Sign in with the role that uses that page.</div>{% endif %}
+<h1>Choose a role</h1>
+<p class="muted">Select a tenant or staff member to continue.</p>
+{% if next %}<div class="banner err">Please sign in with the role that uses that page.</div>{% endif %}
 {% include "maintenance/_cold.html" %}
 
 <form method="post" action="{% url 'sign_in' %}">{% csrf_token %}
@@ -16,16 +14,7 @@
   {% endfor %}
   <h2>Staff</h2>
   {% for p in staff %}
-  <button class="pick" type="submit" name="who" value="{{ p.key }}"><b>{{ p.name }} - {% if p.role == "coordinator" %}Coordinator{% else %}Technician{% endif %}</b>{{ p.where }}</button>
+  <button class="pick" type="submit" name="who" value="{{ p.key }}"><b>{{ p.name }}</b>{{ p.where }}</button>
   {% endfor %}
 </form>
-
-<h2>What each role can do</h2>
-<table>
-  <tr><th>Role</th><th>Use cases</th><th>Database login behind the pages</th></tr>
-  <tr><td>Tenant</td><td>UC1 Submit a repair request, see my requests</td><td>app_coordinator (no tenant role in the database yet)</td></tr>
-  <tr><td>Coordinator</td><td>UC2 Work order from requests, UC4 Plan preventive inspections</td><td>app_coordinator (pm_coordinator)</td></tr>
-  <tr><td>Technician</td><td>UC5 Complete a work order</td><td>app_technician (pm_technician)</td></tr>
-</table>
-<p class="muted">UC3 (refresh outside data and risk scores) runs every night outside the app: part4/pipeline/run_pipeline.py.</p>
 {% endblock %}

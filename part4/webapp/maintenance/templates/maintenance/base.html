@@ -2,10 +2,11 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>{% block title %}Property maintenance{% endblock %} - pm_ods</title>
+<title>{% block title %}Maintenance{% endblock %} &middot; Heat and Hot Water Maintenance</title>
 <style>
   body { font-family: -apple-system, "Segoe UI", Arial, sans-serif; margin: 0; color: #222; }
   nav { background: #24364b; padding: 10px 24px; }
+  nav .brand { color: #fff; font-weight: 700; margin-right: 28px; }
   nav a { color: #fff; margin-right: 20px; text-decoration: none; font-weight: 600; }
   nav .who { color: #fff; float: right; }
   nav .who a { margin: 0; text-decoration: underline; }
@@ -24,20 +25,19 @@
   .Medium { color: #a15c00; font-weight: 700; }
   form p { margin: 8px 0; }
   label { display: inline-block; min-width: 150px; vertical-align: top; }
-  textarea, input[type=text], select { width: 380px; }
+  textarea, input[type=text], select { width: 380px; font: inherit; }
   button { padding: 6px 14px; }
   small, .muted { color: #666; }
 </style>
 </head>
 <body>
 <nav>
-  {% if demo_user %}
-    {% if demo_user.role == "tenant" %}<a href="{% url 'tenant_request' %}">Report a problem</a>{% endif %}
-    {% if demo_user.role == "coordinator" %}<a href="{% url 'coordinator' %}">Requests and risk queue</a>{% endif %}
-    {% if demo_user.role == "technician" %}<a href="{% url 'technician' %}">My jobs</a>{% endif %}
-    <span class="who">{{ demo_user.name }} ({{ demo_user.role_label }}) &middot; <a href="{% url 'sign_out' %}">Switch role</a></span>
-  {% else %}
-    <a href="{% url 'home' %}">Demo sign-in</a>
+  <span class="brand">Heat and Hot Water Maintenance</span>
+  {% if current_user %}
+    {% if current_user.role == "tenant" %}<a href="{% url 'tenant_request' %}">Report a problem</a>{% endif %}
+    {% if current_user.role == "coordinator" %}<a href="{% url 'coordinator' %}">Requests and risk queue</a>{% endif %}
+    {% if current_user.role == "technician" %}<a href="{% url 'technician' %}">My jobs</a>{% endif %}
+    <span class="who">{{ current_user.name }} ({{ current_user.role_label }}) &middot; <a href="{% url 'sign_out' %}">Sign out</a></span>
   {% endif %}
 </nav>
 <main>{% block content %}{% endblock %}</main>

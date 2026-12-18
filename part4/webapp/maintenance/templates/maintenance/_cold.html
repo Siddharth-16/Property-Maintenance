@@ -1,10 +1,9 @@
 {% if cold %}
   {% if cold.iscoldsnap %}
-  <div class="banner cold"><b>Cold snap tonight</b> - forecast low {{ cold.mintempf }} &deg;F (rule: under 40 &deg;F).
-    High-risk buildings come first and new predictive work orders default to High priority.</div>
+  <div class="banner cold"><b>Cold snap tonight</b> &middot; forecast low {{ cold.mintempf }} &deg;F. High-risk buildings first; new inspections default to High priority.</div>
   {% else %}
-  <div class="banner info">Tonight's forecast low {{ cold.mintempf }} &deg;F - no cold snap.</div>
+  <div class="banner info">Tonight's forecast low: {{ cold.mintempf }} &deg;F.</div>
   {% endif %}
 {% else %}
-  <div class="banner info">No forecast stored for tonight yet (the nightly pipeline fetches it).</div>
+  <div class="banner info">No forecast available for tonight.</div>
 {% endif %}

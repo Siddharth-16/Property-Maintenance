@@ -78,7 +78,7 @@ class Datasource(models.Model):
     joinkey = models.CharField(db_column='JoinKey', max_length=60, blank=True, null=True, db_comment='column that links it to the ODS, e.g. BBL')  # Field name made lowercase.
     dataowner = models.CharField(db_column='DataOwner', max_length=120, blank=True, null=True, db_comment='person accountable for the dataset')  # Field name made lowercase.
     lastloadedat = models.DateTimeField(db_column='LastLoadedAt', blank=True, null=True)  # Field name made lowercase.
-    lastfilesha256 = models.CharField(db_column='LastFileSha256', max_length=64, blank=True, null=True)  # Part 4: change detection
+    lastfilesha256 = models.CharField(db_column='LastFileSha256', max_length=64, blank=True, null=True)
 
     class Meta:
         managed = False
@@ -442,10 +442,6 @@ class VPmDue(models.Model):
         db_table_comment = 'VIEW'
 
 
-# ---------------------------------------------------------------------
-# Part 4 additions (10_part4_schema.sql), written by hand in the same
-# style as the generated models above
-# ---------------------------------------------------------------------
 class Weatherforecast(models.Model):
     forecastdate = models.DateField(db_column='ForecastDate', primary_key=True)
     mintempf = models.DecimalField(db_column='MinTempF', max_digits=5, decimal_places=1)

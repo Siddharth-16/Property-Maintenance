@@ -1,10 +1,7 @@
-"""
-Part IV - the web application (UC1, UC2, UC4, UC5).
+"""Views for the tenant, coordinator and technician pages.
 
-Coordinator and tenant pages use the default connection (app_coordinator, pm_coordinator).
-Technician pages use the "technician" connection (app_technician, pm_technician), so the
-Part III column grants hold inside the app. Each use case that writes several
-rows runs in one database transaction (transaction.atomic).
+Technician pages use a separate database connection with the technician's
+restricted login.
 """
 from datetime import date
 
@@ -31,7 +28,7 @@ URGENCY_TO_PRIORITY = {"Emergency": "Emergency", "Urgent": "High", "Routine": "N
 
 
 def cold_snap_tonight():
-    """BR2: tonight's forecast row from v_cold_snap, or None if not fetched."""
+    """Tonight's forecast, or None if it has not been fetched."""
     return VColdSnap.objects.filter(forecastdate=date.today()).first()
 
 
@@ -39,9 +36,8 @@ def active_technicians():
     return Technician.objects.filter(isactive=1).order_by("trade", "lastname")
 
 
-# ---------------------------------------------------------------- demo sign-in
+# sign in
 def home(request):
-    """Demo sign-in page: choose a role (no password; see roles.py)."""
     people = [dict(v, key=k) for k, v in roles.PEOPLE.items()]
     return render(request, "maintenance/home.html", {
         "cold": cold_snap_tonight(), "next": request.GET.get("next", ""),
@@ -68,9 +64,9 @@ def sign_out(request):
     return response
 
 
-# ---------------------------------------------------------------- UC1 tenant
+# tenant
 def tenant_lease(username):
-    """The tenant's active lease, with unit and building (their unit comes from it)."""
+    """The tenant's active lease with its unit and building."""
     return (Leasetenant.objects
             .select_related("tenantid", "leaseid__unitid__buildingid")
             .filter(tenantid__portalusername=username, leaseid__leasestatus="Active")
@@ -79,10 +75,10 @@ def tenant_lease(username):
 
 @role_required("tenant")
 def tenant_request(request):
-    lt = tenant_lease(request.demo_user["username"])
+    lt = tenant_lease(request.current_user["username"])
     form = RepairRequestForm(request.POST or None)
     if lt is None:
-        form = None          # demo tenant missing: 11_part4_demo_data.sql not run
+        form = None
     elif request.method == "POST" and form.is_valid():
         d = form.cleaned_data
         rr = Repairrequest.objects.create(
@@ -95,27 +91,25 @@ def tenant_request(request):
     return render(request, "maintenance/tenant_request.html", {"form": form, "lt": lt, "mine": mine})
 
 
-# ---------------------------------------------------------------- UC2 + UC4 coordinator
+# coordinator
 @role_required("coordinator")
 def coordinator(request):
     cold = cold_snap_tonight()
 
-    # UC2: latest open requests not yet on a work order (index ix_rr_status_submitted)
+    # latest open requests not yet on a work order
     open_requests = (Repairrequest.objects
                      .select_related("unitid__buildingid", "tenantid")
                      .filter(requeststatus="Open", workorderid__isnull=True)
                      .order_by("-submittedat")[:50])
 
-    # UC4: risk queue. Score and level from the nightly summary (P6); open work
-    # orders checked live (BR5), so a work order created today removes the
-    # building at once (index ix_wo_building_created).
+    # risk queue: scores from the nightly summary, open work orders checked live
     open_wo = Workorder.objects.filter(buildingid=OuterRef("buildingid"), wostatus__in=OPEN_WO)
     queue = list(Buildingrisksummary.objects
                  .filter(risklevel__in=["High", "Medium"])
                  .annotate(has_open_wo=Exists(open_wo))
                  .filter(has_open_wo=False)
                  .order_by("-failureprobability"))
-    if cold and cold.iscoldsnap:          # BR2: High-risk buildings first on a cold-snap night
+    if cold and cold.iscoldsnap:          # High-risk buildings first
         queue.sort(key=lambda b: b.risklevel != "High")
     flags = {f.buildingid: f for f in VFlaggedBuildings.objects.filter(
         buildingid__in=[b.buildingid_id for b in queue])}
@@ -136,7 +130,7 @@ def mark_duplicate(request, request_id):
 
 @role_required("coordinator")
 def workorder_from_requests(request):
-    """UC2: one work order for the selected requests of one building."""
+    """Create one work order for the selected requests of a building."""
     ids = [int(i) for i in request.POST.getlist("request_ids") or request.GET.getlist("request_ids")]
     requests_ = list(Repairrequest.objects.select_related("unitid__buildingid")
                      .filter(pk__in=ids, requeststatus="Open", workorderid__isnull=True))
@@ -155,7 +149,7 @@ def workorder_from_requests(request):
 
     if "create" in request.POST and form.is_valid() and not error:
         d, now = form.cleaned_data, timezone.now()
-        with transaction.atomic():                       # one transaction for the whole use case
+        with transaction.atomic():
             wo = Workorder.objects.create(
                 buildingid=building, unitid_id=units.pop() if len(units) == 1 else None,
                 origin="Repair request", createdbystaffid_id=settings.COORDINATOR_STAFF_ID,
@@ -182,7 +176,7 @@ def building(request, building_id):
     score = Riskscore.objects.filter(pk=flag.riskscoreid).first() if flag else None
     open_requests = (Repairrequest.objects.select_related("unitid", "tenantid")
                      .filter(unitid__buildingid=b, requeststatus="Open").order_by("-submittedat"))
-    history = (Workorder.objects.filter(buildingid=b)                 # index ix_wo_building_created
+    history = (Workorder.objects.filter(buildingid=b)
                .order_by("-createdat")[:10])
     has_open_wo = Workorder.objects.filter(buildingid=b, wostatus__in=OPEN_WO).exists()
     return render(request, "maintenance/building.html", {
@@ -192,14 +186,14 @@ def building(request, building_id):
 
 @role_required("coordinator")
 def predictive_workorder(request, risk_score_id):
-    """UC4: a predictive work order that keeps the RiskScoreID behind it (BR4)."""
+    """Create an inspection work order linked to a risk score."""
     flag = VFlaggedBuildings.objects.filter(riskscoreid=risk_score_id).first()
     if flag is None:
         raise Http404("No score of the active model with this id.")
     score = Riskscore.objects.select_related("buildingid").get(pk=risk_score_id)
     b, cold = score.buildingid, cold_snap_tonight()
     has_open_wo = Workorder.objects.filter(buildingid=b, wostatus__in=OPEN_WO).exists()
-    initial = {"priority": "High" if cold and cold.iscoldsnap else "Normal",   # BR2
+    initial = {"priority": "High" if cold and cold.iscoldsnap else "Normal",
                "problem_summary": f"Predictive boiler inspection - heat-violation risk "
                                   f"{flag.failureprobability} ({flag.risklevel})"}
     form = WorkOrderForm(request.POST or None, initial=initial, technicians=active_technicians())
@@ -207,7 +201,7 @@ def predictive_workorder(request, risk_score_id):
     if request.method == "POST" and form.is_valid():
         d, now = form.cleaned_data, timezone.now()
         with transaction.atomic():
-            # BR5: checked again inside the transaction
+            # re-check inside the transaction
             if Workorder.objects.filter(buildingid=b, wostatus__in=OPEN_WO).exists():
                 return redirect("building", building_id=b.pk)
             wo = Workorder.objects.create(
@@ -223,16 +217,16 @@ def predictive_workorder(request, risk_score_id):
         "form": form, "b": b, "flag": flag, "score": score, "cold": cold, "has_open_wo": has_open_wo})
 
 
-# ---------------------------------------------------------------- UC5 technician (app_technician)
+# technician
 @role_required("technician")
 def technician_jobs(request):
     jobs = (Workorderassignment.objects.using(TECH_DB)
             .select_related("workorderid__buildingid", "workorderid__unitid")
-            .filter(technicianid=settings.TECHNICIAN_ID, workorderid__wostatus__in=OPEN_WO)
+            .filter(technicianid=request.current_user["technician_id"], workorderid__wostatus__in=OPEN_WO)
             .order_by("workorderid__createdat"))
-    me = Technician.objects.using(TECH_DB).filter(pk=settings.TECHNICIAN_ID).first()
+    me = Technician.objects.using(TECH_DB).filter(pk=request.current_user["technician_id"]).first()
     done = (Workorderassignment.objects.using(TECH_DB).select_related("workorderid__buildingid")
-            .filter(technicianid=settings.TECHNICIAN_ID, workorderid__wostatus="Completed")
+            .filter(technicianid=request.current_user["technician_id"], workorderid__wostatus="Completed")
             .order_by("-workorderid__completedat")[:5])
     return render(request, "maintenance/technician.html", {"jobs": jobs, "me": me, "done": done})
 
@@ -241,7 +235,7 @@ def technician_jobs(request):
 def technician_job(request, work_order_id):
     assigned = (Workorderassignment.objects.using(TECH_DB)
                 .select_related("workorderid__buildingid", "workorderid__unitid")
-                .filter(technicianid=settings.TECHNICIAN_ID, workorderid=work_order_id).first())
+                .filter(technicianid=request.current_user["technician_id"], workorderid=work_order_id).first())
     if assigned is None:
         raise Http404("This work order is not assigned to you.")
     wo = assigned.workorderid
@@ -255,8 +249,8 @@ def technician_job(request, work_order_id):
             for part_id, qty in form.parts_used():
                 Workorderpart.objects.using(TECH_DB).create(
                     workorderid=wo, partid_id=part_id, quantity=qty, unitcostatuse=cost[part_id])
-            # only the four columns pm_technician may update (BR8); the
-            # trigger then closes the linked requests (BR7)
+            # update only the columns the technician login may change;
+            # the database trigger closes the linked requests
             Workorder.objects.using(TECH_DB).filter(pk=wo.pk, wostatus__in=OPEN_WO).update(
                 wostatus="Completed", completedat=timezone.now(),
                 failurecode_id=d["failure_code"] or None, resolutionnotes=d["resolution_notes"])

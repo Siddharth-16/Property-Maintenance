@@ -2,7 +2,6 @@
 {% block title %}My jobs{% endblock %}
 {% block content %}
 <h1>My jobs - {% if me %}{{ me.firstname }} {{ me.lastname }} ({{ me.trade }}){% endif %}</h1>
-<p class="muted">These pages connect to the database as app_technician (pm_technician).</p>
 <table>
   <tr><th>#</th><th>Building / unit</th><th>Origin</th><th>Type</th><th>Priority</th><th>Status</th><th>Summary</th><th></th></tr>
   {% for a in jobs %}{% with wo=a.workorderid %}

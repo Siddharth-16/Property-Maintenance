@@ -1,6 +1,5 @@
-"""Database logins for the pipeline. Each step uses the Part III login of its role:
-etl_loader (pm_etl) for the catalog and the forecast, ml_job (pm_analyst) for
-the model. Credentials come from environment variables (see part4/.env.example)."""
+"""Database connections for the pipeline: etl_loader for the catalog and the
+forecast, ml_job for the model. Credentials come from environment variables."""
 import os
 import sys
 

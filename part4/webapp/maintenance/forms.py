@@ -1,6 +1,6 @@
 from django import forms
 
-# choices copied from the ENUM columns of the Part II schema
+# choices match the ENUM columns in the schema
 CATEGORIES = ["No heat", "No hot water", "Low heat", "Leak", "Other"]
 URGENCIES = ["Emergency", "Urgent", "Routine"]
 PRIORITIES = ["Emergency", "High", "Normal", "Low"]
@@ -10,14 +10,13 @@ def _choices(values):
     return [(v, v) for v in values]
 
 
-class RepairRequestForm(forms.Form):                       # UC1 (the tenant comes from the demo sign-in)
+class RepairRequestForm(forms.Form):
     category = forms.ChoiceField(choices=_choices(CATEGORIES))
     urgency = forms.ChoiceField(choices=_choices(URGENCIES), initial="Urgent")
-    description = forms.CharField(widget=forms.Textarea(attrs={"rows": 4}),
-                                  help_text="Describe the problem in your own words.")
+    description = forms.CharField(widget=forms.Textarea(attrs={"rows": 4, "placeholder": "Describe the problem"}))
 
 
-class WorkOrderForm(forms.Form):                           # UC2 and UC4
+class WorkOrderForm(forms.Form):
     priority = forms.ChoiceField(choices=_choices(PRIORITIES))
     problem_summary = forms.CharField(max_length=255)
     technician = forms.TypedChoiceField(coerce=int, label="Assign technician")
@@ -28,7 +27,7 @@ class WorkOrderForm(forms.Form):                           # UC2 and UC4
             (t.technicianid, f"{t.firstname} {t.lastname} ({t.trade})") for t in technicians]
 
 
-class CompleteJobForm(forms.Form):                         # UC5
+class CompleteJobForm(forms.Form):
     failure_code = forms.ChoiceField(required=False, label="Failure found")
     resolution_notes = forms.CharField(widget=forms.Textarea(attrs={"rows": 3}))
     part_1 = forms.TypedChoiceField(coerce=int, required=False, empty_value=None, label="Part used")

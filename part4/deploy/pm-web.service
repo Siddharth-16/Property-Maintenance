@@ -1,5 +1,3 @@
-# systemd unit: runs the Django app with gunicorn on 127.0.0.1:8000 (nginx in front)
-# Install: sudo cp part4/deploy/pm-web.service /etc/systemd/system/
 [Unit]
 Description=Property maintenance web app (Django, gunicorn)
 After=network.target

@@ -11,7 +11,7 @@
    (threshold {{ flag.riskthreshold }}, scored {{ flag.scoredate }})</p>
 {% if score.explanation %}
 <table>
-  <tr><th>Top factor behind the score</th><th>Value</th><th>Raises risk by</th></tr>
+  <tr><th>Main factors</th><th>Value</th><th>Effect on score</th></tr>
   {% for e in score.explanation %}<tr><td>{{ e.factor }}</td><td>{{ e.value }}</td><td>{{ e.raises_risk_by }}</td></tr>{% endfor %}
 </table>
 {% endif %}
@@ -20,11 +20,10 @@
   {% else %}<p><a href="{% url 'predictive_new' flag.riskscoreid %}">Create predictive work order</a></p>{% endif %}
 {% endif %}
 {% else %}
-<p class="muted">No score from the active model (the model scores Bronx buildings with a real BBL).</p>
+<p class="muted">No risk score available for this building.</p>
 {% endif %}
 
 <h2>Open repair requests</h2>
-<p class="muted">Shown next to the score; tenant requests are business data and are not model inputs.</p>
 <table>
   <tr><th>#</th><th>Submitted</th><th>Unit</th><th>Category</th><th>Urgency</th><th>Work order</th></tr>
   {% for r in open_requests %}

@@ -4,12 +4,12 @@
 <h1>Predictive work order - {{ b.streetaddress }}</h1>
 {% include "maintenance/_cold.html" %}
 <p>Score <b>{{ flag.failureprobability }}</b> - <span class="{{ flag.risklevel }}">{{ flag.risklevel }}</span>
-   (RiskScoreID {{ flag.riskscoreid }}, threshold {{ flag.riskthreshold }})</p>
+   (threshold {{ flag.riskthreshold }}, scored {{ flag.scoredate }})</p>
 {% if score.explanation %}
-<ul>{% for e in score.explanation %}<li>{{ e.factor }}: {{ e.value }} (raises risk by {{ e.raises_risk_by }})</li>{% endfor %}</ul>
+<ul>{% for e in score.explanation %}<li>{{ e.factor }}: {{ e.value }}</li>{% endfor %}</ul>
 {% endif %}
 {% if has_open_wo %}
-  <div class="banner err">This building already has an open work order (rule BR5).</div>
+  <div class="banner err">This building already has an open work order.</div>
 {% else %}
 <form method="post">{% csrf_token %}
   {{ form.as_p }}

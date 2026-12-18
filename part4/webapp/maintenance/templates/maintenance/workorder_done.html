@@ -4,7 +4,7 @@
 <div class="banner info">
   {{ wo.origin }} / {{ wo.worktype }} at {{ wo.buildingid.streetaddress }}, priority {{ wo.priority }}, status {{ wo.wostatus }}.
   {% if n %}{{ n }} request(s) linked.{% endif %}
-  {% if wo.riskscoreid_id %}Keeps RiskScoreID {{ wo.riskscoreid_id }}.{% endif %}
+  {% if wo.riskscoreid_id %}Linked to risk score #{{ wo.riskscoreid_id }}.{% endif %}
 </div>
 <p><a href="{% url 'building' wo.buildingid_id %}">Building page</a> &middot; <a href="{% url 'coordinator' %}">Back to the queue</a></p>
 {% endblock %}

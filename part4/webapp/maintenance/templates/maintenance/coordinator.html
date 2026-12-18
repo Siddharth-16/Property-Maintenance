@@ -1,11 +1,11 @@
 {% extends "maintenance/base.html" %}
 {% block title %}Coordinator{% endblock %}
 {% block content %}
-<h1>Coordinator - Dana Reyes</h1>
+<h1>Requests and risk queue</h1>
 {% include "maintenance/_cold.html" %}
 
-<h2>Risk queue (UC4)</h2>
-<p class="muted">High and Medium risk buildings of the active model with no open work order.</p>
+<h2>Risk queue</h2>
+<p class="muted">High and Medium risk buildings without an open work order.</p>
 <table>
   <tr><th>Building</th><th>Risk</th><th>Score</th><th>Open class C violations</th><th>Open requests</th><th>Scored</th><th></th></tr>
   {% for b in queue %}
@@ -23,8 +23,8 @@
   {% endfor %}
 </table>
 
-<h2>Open repair requests (UC2)</h2>
-<p class="muted">Latest 50 requests not yet on a work order. Tick requests from one building and create one work order for them.</p>
+<h2>Open repair requests</h2>
+<p class="muted">Select requests from one building to group them into a work order.</p>
 <form method="get" action="{% url 'workorder_new' %}">
 <table>
   <tr><th></th><th>#</th><th>Submitted</th><th>Building / unit</th><th>Category</th><th>Urgency</th><th>Description</th><th></th></tr>
@@ -45,7 +45,6 @@
 </table>
 <button type="submit">Create work order from selected requests</button>
 </form>
-{# one small POST form per "Duplicate" button (HTML forms cannot be nested) #}
 {% for r in open_requests %}
 <form id="dup-{{ r.requestid }}" method="post" action="{% url 'mark_duplicate' r.requestid %}">{% csrf_token %}</form>
 {% endfor %}

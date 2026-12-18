@@ -1,12 +1,9 @@
-"""
-Part IV, step 5 - evidence for the query and ORM optimizations.
+"""Compare naive and optimized ORM queries for the main pages.
 
-Runs the queries behind the main pages twice: written the naive ORM way, and
-the way the app runs them. For each it counts the SQL statements sent to
-MySQL and times them (median of several runs, network included), then shows
-the optimized SQL and MySQL's plan for it.
+Counts the SQL statements each version sends, times them (median of several
+runs) and prints the generated SQL with MySQL's query plan.
 
-    python manage.py query_report            # summary table + plans
+    python manage.py query_report
     python manage.py query_report --repeat 7
 """
 import statistics
@@ -25,7 +22,7 @@ OPEN_WO = ["Open", "Scheduled", "In progress", "On hold"]
 TECH = "technician"
 
 
-# --- 1. Coordinator: latest 50 open requests with building and unit (index P5)
+# coordinator: latest 50 open requests with building and unit
 def requests_naive():
     rows = Repairrequest.objects.filter(requeststatus="Open", workorderid__isnull=True) \
                                 .order_by("-submittedat")[:50]
@@ -41,7 +38,7 @@ def requests_optimized():
     return [(r.requestid, r.unitid.buildingid.streetaddress, r.unitid.unitnumber) for r in requests_qs()]
 
 
-# --- 2. Technician: my open jobs with building and unit (connection app_technician)
+# technician: open jobs with building and unit
 def jobs_naive():
     rows = Workorderassignment.objects.using(TECH).filter(
         technicianid=settings.TECHNICIAN_ID, workorderid__wostatus__in=OPEN_WO)
@@ -66,7 +63,7 @@ def jobs_optimized():
     return out
 
 
-# --- 3. Risk queue: flagged buildings without an open work order (rule BR5)
+# risk queue: flagged buildings without an open work order
 def queue_naive():
     rows = Buildingrisksummary.objects.filter(risklevel__in=["High", "Medium"]).order_by("-failureprobability")
     return [b.buildingid_id for b in rows
@@ -84,8 +81,7 @@ def queue_optimized():
     return [b.buildingid_id for b in queue_qs()]
 
 
-# --- 4. Denormalization: the queue's counts read from BuildingRiskSummary (P6)
-#        versus computed live from the base tables each time the page opens
+# risk queue counts: summary table versus computed from the base tables
 LIVE_SQL = """
 SELECT f.BuildingID, f.FailureProbability, f.RiskLevel,
        (SELECT COUNT(*) FROM CityViolation v
@@ -112,7 +108,7 @@ def summary_table():
                              "openrepairrequests", "openworkorders"))
 
 
-# --- 5. Building page: last 10 work orders of one building (index P2)
+# building page: last 10 work orders of a building
 def history_qs(building_id):
     return Workorder.objects.filter(buildingid=building_id).order_by("-createdat")[:10]
 
@@ -145,12 +141,12 @@ def measure(alias, fn, repeat):
 def explain(qs):
     try:
         return qs.explain(format="tree")
-    except Exception:          # older servers: classic table format
+    except Exception:
         return qs.explain()
 
 
 class Command(BaseCommand):
-    help = "Query counts, timings and plans for the main pages (Part IV step 5)."
+    help = "Query counts, timings and plans for the main pages."
 
     def add_arguments(self, parser):
         parser.add_argument("--repeat", type=int, default=5)

@@ -1,26 +1,14 @@
-"""
-Part IV - download the outside datasets of the lake (UC3, step 1)
+"""Download the six outside datasets of the data lake into a folder per day:
 
-Downloads the six public datasets that Part II loaded by hand, with the same
-filters and row counts, into one folder per day:
+    <out>/<YYYY-MM-DD>/hpd_violations.csv, hpd_complaints.csv, nyc311_heat.csv,
+                       dob_boiler_inspections.csv, pluto_bronx.csv, daily-summaries.csv
 
-    <out>/<YYYY-MM-DD>/hpd_violations.csv
-                       hpd_complaints.csv
-                       nyc311_heat.csv
-                       dob_boiler_inspections.csv
-                       pluto_bronx.csv
-                       daily-summaries.csv        (NOAA, Central Park)
-
-The file names are the ones build_lake.py expects, so the folder can be passed
-to it as <downloads_dir>. Every query has a full sort order (date, then a
-unique id), so the same data always produces the same file and the same
-SHA-256; the pipeline uses that fingerprint to decide whether to retrain.
+The file names match what build_lake.py expects. Every query has a full sort
+order, so unchanged data always produces the same file and the same SHA-256.
 
 Usage:
-    python fetch_open_data.py --out downloads            # today's folder
+    python fetch_open_data.py --out downloads
     python fetch_open_data.py --out downloads --date 2026-12-16
-
-Standard library only. NYC Open Data works without an app token at this volume.
 """
 import argparse
 import csv
@@ -34,7 +22,7 @@ from pathlib import Path
 
 SODA = "https://data.cityofnewyork.us/resource/{id}.csv"
 
-# file name -> (dataset id, SoQL query). Filters reconstruct the Part II download.
+# file name -> (dataset id, SoQL query)
 OPEN_DATA = {
     "hpd_violations.csv": ("wvxf-dwi5", {
         "$where": "upper(novdescription) like '%HEAT%'",
@@ -68,25 +56,24 @@ NOAA = ("https://www.ncei.noaa.gov/access/services/data/v1?dataset=daily-summari
         "&stations=USW00094728&dataTypes=PRCP,SNOW,TMAX,TMIN&units=standard&format=csv"
         "&startDate=2023-10-01&endDate={end}")
 
-# Part II row counts, printed next to each new download as a sanity check
-# (PLUTO should be close to 89,362; NOAA grows by one row a day)
-PART2_ROWS = {"hpd_violations.csv": 50000, "hpd_complaints.csv": 0, "nyc311_heat.csv": 50000,
+# expected row counts, printed next to each download as a sanity check
+EXPECTED_ROWS = {"hpd_violations.csv": 50000, "hpd_complaints.csv": 0, "nyc311_heat.csv": 50000,
               "dob_boiler_inspections.csv": 20000, "pluto_bronx.csv": 89362, "daily-summaries.csv": 1140}
 
-# columns used to print each file's date range, to compare with the Part II load
+# date column of each file, for printing its date range
 DATE_COLUMN = {"hpd_violations.csv": "inspectiondate", "hpd_complaints.csv": "received_date",
                "nyc311_heat.csv": "created_date", "daily-summaries.csv": "DATE"}
 
 
 def download(url, dest, tries=3):
-    req = urllib.request.Request(url, headers={"User-Agent": "pm-ods-pipeline (NYU DMS course project)"})
+    req = urllib.request.Request(url, headers={"User-Agent": "pm-ods-pipeline"})
     for attempt in range(1, tries + 1):
         try:
             with urllib.request.urlopen(req, timeout=300) as r, open(dest, "wb") as f:
                 while chunk := r.read(1 << 20):
                     f.write(chunk)
             return
-        except Exception as e:  # network errors: retry, then give up
+        except Exception as e:
             if attempt == tries:
                 sys.exit(f"Download failed for {dest.name}: {e}")
             time.sleep(5 * attempt)
@@ -120,10 +107,10 @@ def fetch_all(out_root, day):
     download(NOAA.format(end=day), folder / "daily-summaries.csv")
 
     print(f"Downloaded to {folder}")
-    print(f"{'file':<30}{'rows':>9}{'Part II':>9}  date range / sha256")
+    print(f"{'file':<30}{'rows':>9}{'expected':>9}  date range / sha256")
     for f in sorted(folder.glob("*.csv")):
         n, span = summarize(f)
-        print(f"{f.name:<30}{n:>9}{PART2_ROWS.get(f.name, 0):>9}{span}\n{'':<50}{sha256(f)}")
+        print(f"{f.name:<30}{n:>9}{EXPECTED_ROWS.get(f.name, 0):>9}{span}\n{'':<50}{sha256(f)}")
     return folder
 
 
