@@ -1,7 +1,7 @@
 """Views for the tenant, coordinator and technician pages.
 
 Technician pages use a separate database connection with the technician's
-restricted login.
+restricted login. Multi-row changes run in a single transaction.
 """
 from datetime import date
 
@@ -23,6 +23,7 @@ from .models import (Building, Buildingrisksummary, Failurecode, Leasetenant, Pa
                      Workorderassignment, Workorderpart)
 
 TECH_DB = "technician"
+TENANT_DB = "tenant"
 OPEN_WO = ["Open", "Scheduled", "In progress", "On hold"]
 URGENCY_TO_PRIORITY = {"Emergency": "Emergency", "Urgent": "High", "Routine": "Normal"}
 
@@ -36,7 +37,7 @@ def active_technicians():
     return Technician.objects.filter(isactive=1).order_by("trade", "lastname")
 
 
-# sign in
+# ---------------------------------------------------------------- sign in
 def home(request):
     people = [dict(v, key=k) for k, v in roles.PEOPLE.items()]
     return render(request, "maintenance/home.html", {
@@ -64,10 +65,10 @@ def sign_out(request):
     return response
 
 
-# tenant
+# ---------------------------------------------------------------- tenant
 def tenant_lease(username):
     """The tenant's active lease with its unit and building."""
-    return (Leasetenant.objects
+    return (Leasetenant.objects.using(TENANT_DB)
             .select_related("tenantid", "leaseid__unitid__buildingid")
             .filter(tenantid__portalusername=username, leaseid__leasestatus="Active")
             .first())
@@ -81,17 +82,17 @@ def tenant_request(request):
         form = None
     elif request.method == "POST" and form.is_valid():
         d = form.cleaned_data
-        rr = Repairrequest.objects.create(
+        rr = Repairrequest.objects.using(TENANT_DB).create(
             unitid=lt.leaseid.unitid, tenantid=lt.tenantid, workorderid=None,
             channel="Portal", category=d["category"], description=d["description"],
             urgency=d["urgency"], submittedat=timezone.now(), requeststatus="Open")
         return render(request, "maintenance/tenant_done.html", {"rr": rr, "lt": lt})
-    mine = (Repairrequest.objects.filter(tenantid=lt.tenantid).order_by("-submittedat")[:10]
+    mine = (Repairrequest.objects.using(TENANT_DB).filter(tenantid=lt.tenantid).order_by("-submittedat")[:10]
             if lt else [])
     return render(request, "maintenance/tenant_request.html", {"form": form, "lt": lt, "mine": mine})
 
 
-# coordinator
+# ---------------------------------------------------------------- coordinator
 @role_required("coordinator")
 def coordinator(request):
     cold = cold_snap_tonight()
@@ -217,7 +218,7 @@ def predictive_workorder(request, risk_score_id):
         "form": form, "b": b, "flag": flag, "score": score, "cold": cold, "has_open_wo": has_open_wo})
 
 
-# technician
+# ---------------------------------------------------------------- technician
 @role_required("technician")
 def technician_jobs(request):
     jobs = (Workorderassignment.objects.using(TECH_DB)

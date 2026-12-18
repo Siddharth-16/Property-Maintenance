@@ -79,6 +79,16 @@ DATABASES = {
         "PORT": "3306",
         "OPTIONS": {"charset": "utf8mb4"},
     },
+    # restricted login used by the tenant pages
+    "tenant": {
+        "ENGINE": "django.db.backends.mysql",
+        "NAME": os.environ["DB_NAME"],
+        "USER": os.environ.get("TENANT_DB_USER", "app_tenant"),
+        "PASSWORD": os.environ.get("TENANT_DB_PASSWORD", ""),
+        "HOST": os.environ["RDS_HOST"],
+        "PORT": "3306",
+        "OPTIONS": {"charset": "utf8mb4"},
+    },
 }
 
 # Staff row of the coordinator using the coordinator pages
