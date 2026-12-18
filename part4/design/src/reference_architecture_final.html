@@ -1,0 +1,102 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+*{box-sizing:border-box} body{margin:0;font-family:Arial,Helvetica,sans-serif;color:#000;background:#fff}
+.page{width:2300px;padding:40px 46px}
+h1{font-size:44px;margin:0 0 8px} .sub{font-size:24px;margin:0 0 26px}
+.wrap{display:flex;gap:34px} .main{flex:1}
+.layer{border:2px solid #000;border-radius:22px;padding:16px 26px 20px;margin-bottom:0}
+.lt{font-size:25px;font-weight:bold;margin:0 0 14px}
+.row{display:flex;gap:22px}
+.b{flex:1;border:3px solid #000;border-radius:14px;padding:12px 14px;text-align:center;font-size:24px}
+.b small{display:block;font-size:19px;margin-top:6px;line-height:1.3}
+.d{border-style:dashed}
+.big{text-align:left;padding:14px 20px}
+.big h3{text-align:center;margin:0 0 8px;font-size:28px}
+.big ul{margin:0;padding-left:24px;font-size:20px;line-height:1.38}
+.arrow{text-align:center;font-size:22px;margin:12px 0}
+.pill{display:inline-block;border:2px solid #000;border-radius:14px;padding:4px 14px;font-size:22px;margin:0 4px}
+.side{width:450px;border:3px solid #000;border-radius:22px;padding:22px 24px}
+.side h2{text-align:center;font-size:30px;margin:0 0 12px}
+.side ul{padding-left:22px;margin:0;font-size:20.5px;line-height:1.36}
+.side li{margin-bottom:9px}
+.dikw{display:flex;gap:10px;justify-content:center;margin:12px 0 2px;font-size:19px}
+.dikw span{border:2px solid #000;border-radius:10px;padding:5px 10px;background:#f3f3f3}
+.legend{display:flex;gap:40px;align-items:center;font-size:22px;margin-top:18px}
+.sw{display:inline-block;width:56px;height:26px;border:3px solid #000;border-radius:7px;vertical-align:middle;margin-right:8px}
+.cross{border:3px solid #000;border-radius:12px;padding:8px 14px;font-size:20px;text-align:center;background:#f3f3f3;margin-top:12px}
+</style></head><body><div class="page">
+<h1>Reference architecture (final): heat and hot-water maintenance on AWS</h1>
+<p class="sub">Part IV state. Solid boxes are built and running; dashed boxes are designed but not built.</p>
+<div class="wrap"><div class="main">
+
+<div class="layer"><p class="lt">Business layer: who uses the data</p><div class="row">
+<div class="b">Tenants<small>report problems</small></div>
+<div class="b">Maintenance coordinators<small>triage, plan inspections</small></div>
+<div class="b">Technicians<small>repair and record results</small></div>
+<div class="b">Building owners<small>receive reports</small></div></div></div>
+
+<div class="arrow">↓ use (web browser)</div>
+
+<div class="layer"><p class="lt">Application layer: Django web app, ORM over the existing schema (models generated with inspectdb, managed = False)</p><div class="row">
+<div class="b">Tenant portal<small>UC1 submit repair request</small></div>
+<div class="b">Coordinator pages<small>UC2 work order from requests<br>UC4 risk queue, predictive work order</small></div>
+<div class="b">Technician pages<small>UC5 my jobs, complete a job</small></div>
+<div class="b d">Owner reports<small>not built</small></div></div>
+<div class="row" style="margin-top:14px">
+<div class="b d" style="flex:1">User sign-in per role (Django auth)<small>designed; access is enforced today by the database logins below</small></div>
+<div class="b" style="flex:2">Nightly pipeline (cron, 02:00)<small>fetch forecast → download city data → compare SHA-256 fingerprints → if changed: rebuild lake, retrain, register new model version, write scores → refresh summary</small></div></div></div>
+
+<div class="arrow">↓ read / write through the ORM, one transaction per use case, with service logins app_coordinator and app_technician; the pipeline uses etl_loader and ml_job</div>
+
+<div class="layer"><p class="lt">Data and knowledge layer</p>
+<div class="dikw"><span>Data: raw files</span>→<span>Information: cleaned and curated tables, Athena queries</span>→<span>Knowledge: risk scores with reasons</span>→<span>Wisdom: coordinator decides, cold-snap rule</span></div>
+<div class="row" style="margin-top:14px">
+<div class="b big"><h3>Operational database (business data)</h3><ul>
+<li>Amazon RDS for MySQL 8, database pm_ods</li>
+<li>26 tables, 4 views; keys and CHECK constraints</li>
+<li>Indexes P1–P6, trigger closes requests</li>
+<li>BuildingRiskSummary (denormalized)</li>
+<li>WeatherForecast and v_cold_snap rule</li></ul></div>
+<div class="b big"><h3>Data lake (external city data)</h3>
+<div style="text-align:center;margin-bottom:8px"><span class="pill">raw</span>→<span class="pill">cleaned</span>→<span class="pill">curated</span></div><ul>
+<li>Amazon S3, one ingest_date folder per load</li>
+<li>Parquet in cleaned and curated</li>
+<li>Athena tables, Glue Data Catalog</li>
+<li>_catalog: catalog, quality report, join coverage</li></ul></div>
+<div class="b big"><h3>Heat-violation risk model</h3><ul>
+<li>Gradient boosting, v2.1 active</li>
+<li>Trained only on lake data</li>
+<li>PredictionModel keeps every version and threshold</li>
+<li>Retrains only when training data changed</li></ul></div></div>
+<div class="cross">The two stores meet in one place: the pipeline writes RiskScore and WeatherForecast into the database, and the app reads them. Tenant requests and work orders are never model inputs.</div></div>
+
+<div class="arrow">↑ download (NYC Open Data API, NOAA, NWS API), clean and load (Python scripts)</div>
+
+<div class="layer"><p class="lt">Data sources</p><div class="row">
+<div class="b">NYC Open Data<small>HPD violations and complaints, 311, DOB boilers, PLUTO</small></div>
+<div class="b">NOAA weather<small>Central Park daily history</small></div>
+<div class="b">National Weather Service<small>7-day forecast (Part IV)</small></div>
+<div class="b">Internal stand-ins<small>boiler sensors, tenant texts, PDFs (synthetic)</small></div></div></div>
+
+<div class="arrow"></div>
+<div class="layer"><p class="lt">Infrastructure layer</p><div class="row">
+<div class="b">Amazon RDS<small>pm-ods, us-east-1, security group by IP</small></div>
+<div class="b">Amazon S3 + Athena<small>datalake-anajwala-gohil, us-east-1</small></div>
+<div class="b">Scheduler<small>cron on a local machine, 02:00 nightly</small></div>
+<div class="b">App server<small>Django on a local machine; hosting not in scope</small></div></div></div>
+
+<div class="legend"><span><span class="sw"></span>built and running</span><span><span class="sw" style="border-style:dashed"></span>designed, not built</span></div>
+</div>
+
+<div class="side"><h2>Governance and security</h2><ul>
+<li><b>Least privilege:</b> one database role per actor; column-level grants for technicians</li>
+<li><b>Service logins:</b> the app holds the database credentials, people never do; secrets in .env, not in git</li>
+<li><b>Separation:</b> the model trains only on external data; business data stays in RDS</li>
+<li><b>Lineage:</b> DataSource row per dataset, ingest_date folders, file fingerprints (LastFileSha256)</li>
+<li><b>Data quality:</b> quality report and join coverage on every load</li>
+<li><b>Model versioning:</b> each retrain is a new version; old scores are kept</li>
+<li><b>Accountability:</b> a coordinator approves every predictive work order, which keeps its RiskScoreID (chk_wo_origin)</li>
+<li><b>Transparency:</b> each score stores its top reasons, shown on the building page</li>
+<li><b>Fairness:</b> model checked without complaint features</li>
+<li><b>Storage:</b> private bucket, encryption at rest</li>
+</ul><p style="text-align:center;font-size:20px;margin-top:14px">applies to every layer</p></div>
+</div></div></body></html>

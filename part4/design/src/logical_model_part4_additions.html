@@ -1,0 +1,87 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+body{margin:0;background:#fff;font-family:Arial,Helvetica,sans-serif}
+.page{width:1500px;padding:30px 36px;position:relative}
+h1{font-size:30px;margin:0 0 4px} .sub{font-size:18px;margin:0 0 26px;color:#222}
+.canvas{position:relative;height:640px}
+table{position:absolute;border-collapse:collapse;font-size:17px;border:2px solid #2f3f66;background:#fff}
+th{background:#b4c6e7;font-weight:bold;padding:9px;border-bottom:2px solid #2f3f66;font-size:18px}
+td{height:34px;padding:0 10px;border-top:1px solid #2f3f66;white-space:nowrap}
+tr:nth-child(even) td{background:#c9d6ef}
+td.t{width:70px;border-right:1px solid #2f3f66} td.n{width:190px;border-right:1px solid #2f3f66}
+td.k{width:46px;text-align:center;border-right:1px solid #2f3f66} td.u{width:40px;text-align:center}
+tr.new td{background:#fff2cc !important;font-weight:bold}
+.view{border:2px dashed #2f3f66}
+.view th{background:#e6e6e6}
+.note{position:absolute;font-size:16px;line-height:1.4;width:430px}
+.leg{position:absolute;font-size:16px}
+.sw{display:inline-block;width:34px;height:18px;vertical-align:middle;margin-right:8px;border:1px solid #2f3f66}
+svg{position:absolute;left:0;top:0}
+</style></head><body><div class="page">
+<h1>Logical model: Part IV additions</h1>
+<p class="sub">Added to the 24-table logical model of Part II (optimized_schema.png). Highlighted rows are new; everything else is unchanged.</p>
+<div class="canvas">
+<svg id="lines" width="1500" height="640"><defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#2f3f66"/></marker></defs></svg>
+
+<table id="ds" style="left:20px;top:20px">
+<tr><th colspan="4">DataSource</th></tr>
+<tr><td class="t">smallint</td><td class="n">DataSourceID</td><td class="k">PK</td><td class="u"></td></tr>
+<tr><td class="t">varchar</td><td class="n">SourceName</td><td class="k">UK</td><td class="u"></td></tr>
+<tr><td class="t">varchar</td><td class="n">Publisher</td><td class="k"></td><td class="u"></td></tr>
+<tr><td class="t">varchar</td><td class="n">SourceURL</td><td class="k"></td><td class="u"></td></tr>
+<tr><td class="t">enum</td><td class="n">DataFormat</td><td class="k"></td><td class="u"></td></tr>
+<tr><td class="t">enum</td><td class="n">StructureType</td><td class="k"></td><td class="u"></td></tr>
+<tr><td class="t">varchar</td><td class="n">LakePath</td><td class="k"></td><td class="u"></td></tr>
+<tr><td class="t">enum</td><td class="n">RefreshFrequency</td><td class="k"></td><td class="u"></td></tr>
+<tr><td class="t">varchar</td><td class="n">JoinKey</td><td class="k"></td><td class="u">null</td></tr>
+<tr><td class="t">varchar</td><td class="n">DataOwner</td><td class="k"></td><td class="u">null</td></tr>
+<tr><td class="t">datetime</td><td class="n">LastLoadedAt</td><td class="k"></td><td class="u">null</td></tr>
+<tr class="new"><td class="t">char(64)</td><td class="n">LastFileSha256</td><td class="k"></td><td class="u">null</td></tr>
+</table>
+
+<table id="wf" style="left:760px;top:122px">
+<tr><th colspan="4">WeatherForecast</th></tr>
+<tr class="new"><td class="t">date</td><td class="n">ForecastDate</td><td class="k">PK</td><td class="u"></td></tr>
+<tr class="new"><td class="t">decimal</td><td class="n">MinTempF</td><td class="k"></td><td class="u"></td></tr>
+<tr class="new"><td class="t">decimal</td><td class="n">MaxTempF</td><td class="k"></td><td class="u">null</td></tr>
+<tr class="new"><td class="t">smallint</td><td class="n">DataSourceID</td><td class="k">FK</td><td class="u"></td></tr>
+<tr class="new"><td class="t">datetime</td><td class="n">FetchedAt</td><td class="k"></td><td class="u"></td></tr>
+</table>
+
+<table id="vw" class="view" style="left:760px;top:440px">
+<tr><th colspan="4">v_cold_snap (view)</th></tr>
+<tr><td class="t">date</td><td class="n">ForecastDate</td><td class="k"></td><td class="u"></td></tr>
+<tr><td class="t">decimal</td><td class="n">MinTempF</td><td class="k"></td><td class="u"></td></tr>
+<tr><td class="t">decimal</td><td class="n">MaxTempF</td><td class="k"></td><td class="u">null</td></tr>
+<tr><td class="t">boolean</td><td class="n">IsColdSnap</td><td class="k"></td><td class="u"></td></tr>
+<tr><td class="t">datetime</td><td class="n">FetchedAt</td><td class="k"></td><td class="u"></td></tr>
+</table>
+
+<div class="note" style="left:20px;top:490px">
+<b>LastFileSha256</b>: fingerprint of the last file loaded for the dataset. The nightly pipeline retrains the model only when it changes.<br><br>
+<b>WeatherForecast</b>: one row per night from the National Weather Service; registered in DataSource like every outside dataset.
+</div>
+<div class="note" style="left:1230px;top:450px;width:230px">
+<b>Business rule:</b> IsColdSnap = MinTempF &lt; 40 &deg;F
+</div>
+<div class="leg" style="left:1230px;top:130px;width:200px">
+<div><span class="sw" style="background:#fff2cc"></span>new in Part IV</div><br>
+<div><span class="sw" style="border-style:dashed;background:#fff"></span>view</div>
+</div>
+</div></div>
+<script>
+const c=document.querySelector('.canvas').getBoundingClientRect(), svg=document.getElementById('lines');
+const r=(el)=>{const b=el.getBoundingClientRect();return{l:b.left-c.left,r:b.right-c.left,t:b.top-c.top,b:b.bottom-c.top,cy:(b.top+b.bottom)/2-c.top,cx:(b.left+b.right)/2-c.left}};
+const ds=r(document.querySelector('#ds tr:nth-child(2)')), wf=r(document.querySelector('#wf tr:nth-child(5)'));
+const wfT=r(document.getElementById('wf')), vw=r(document.getElementById('vw'));
+const NS='http://www.w3.org/2000/svg', add=(tag,at)=>{const e=document.createElementNS(NS,tag);for(const k in at)e.setAttribute(k,at[k]);svg.appendChild(e);return e};
+const mx=(ds.r+wf.l)/2, st={stroke:'#2f3f66','stroke-width':2,fill:'none'};
+add('path',Object.assign({d:`M${ds.r},${ds.cy} L${mx},${ds.cy} L${mx},${wf.cy} L${wf.l},${wf.cy}`,'stroke-dasharray':'7 5'},st));
+add('line',Object.assign({x1:ds.r+12,y1:ds.cy-10,x2:ds.r+12,y2:ds.cy+10},st));
+add('line',Object.assign({x1:ds.r+20,y1:ds.cy-10,x2:ds.r+20,y2:ds.cy+10},st));
+add('line',Object.assign({x1:wf.l,y1:wf.cy,x2:wf.l-18,y2:wf.cy-10},st));
+add('line',Object.assign({x1:wf.l,y1:wf.cy,x2:wf.l-18,y2:wf.cy+10},st));
+add('circle',{cx:wf.l-30,cy:wf.cy,r:7,fill:'#fff',stroke:'#2f3f66','stroke-width':2});
+const t=add('text',{x:mx+10,y:(ds.cy+wf.cy)/2,'font-size':15,fill:'#2f3f66'});t.textContent='DataSourceID';
+add('path',Object.assign({d:`M${wfT.cx},${wfT.b} L${wfT.cx},${vw.t-2}`,'stroke-dasharray':'4 4','marker-end':'url(#ar)'},st));
+const t2=add('text',{x:wfT.cx+12,y:(wfT.b+vw.t)/2+5,'font-size':15,fill:'#2f3f66'});t2.textContent='derived by the view';
+</script></body></html>

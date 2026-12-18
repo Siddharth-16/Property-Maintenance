@@ -1,0 +1,4 @@
+# Packages for the web app on the server (the pipeline keeps running on the Mac)
+django>=5.2
+pymysql
+gunicorn

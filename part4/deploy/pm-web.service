@@ -1,0 +1,15 @@
+# systemd unit: runs the Django app with gunicorn on 127.0.0.1:8000 (nginx in front)
+# Install: sudo cp part4/deploy/pm-web.service /etc/systemd/system/
+[Unit]
+Description=Property maintenance web app (Django, gunicorn)
+After=network.target
+
+[Service]
+User=ubuntu
+WorkingDirectory=/home/ubuntu/dms-project/part4/webapp
+EnvironmentFile=/etc/pm-web.env
+ExecStart=/home/ubuntu/dms-project/.venv/bin/gunicorn pmapp.wsgi:application --bind 127.0.0.1:8000 --workers 2
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target

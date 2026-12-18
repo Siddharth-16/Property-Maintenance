@@ -1,0 +1,88 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+body{margin:0;background:#fff;font-family:Arial,Helvetica,sans-serif}
+.page{width:2300px;padding:36px 40px}
+h1{font-size:42px;margin:0 0 6px} .sub{font-size:23px;margin:0 0 10px}
+text{font-family:Arial,Helvetica,sans-serif}
+.cap{display:flex;gap:16px;margin-top:6px}
+.cap div{flex:1;border:3px solid #000;border-radius:14px;padding:12px 14px;font-size:20px;line-height:1.35}
+.cap b{display:block;font-size:23px;margin-bottom:6px;text-align:center}
+.steps{columns:2;font-size:21px;line-height:1.45;margin:14px 0 18px;padding-left:28px}
+h2{font-size:27px;margin:16px 0 8px}
+</style></head><body><div class="page">
+<h1>Conceptual business architecture: who, what and where</h1>
+<p class="sub">A property-maintenance company keeps heat and hot water running in Bronx apartment buildings, and fixes the riskiest boilers before they fail.</p>
+<svg width="2220" height="1120" viewBox="0 0 2220 1120" xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#000"/></marker></defs>
+<style>
+.zone{fill:#f6f6f6;stroke:#000;stroke-width:2.5;stroke-dasharray:10 7}
+.zt{font-size:27px;font-weight:bold}
+.box{fill:#fff;stroke:#000;stroke-width:3}
+.bt{font-size:24px;font-weight:bold;text-anchor:middle}
+.bs{font-size:19px;text-anchor:middle}
+.ln{stroke:#000;stroke-width:3;fill:none;marker-end:url(#a)}
+.lb{font-size:20px}
+.num{fill:#000} .nt{fill:#fff;font-size:21px;font-weight:bold;text-anchor:middle}
+</style>
+<!-- zones (bottom zones carry their title at the bottom, clear of the arrows) -->
+<rect class="zone" x="10" y="70" width="560" height="470" rx="20"/><text class="zt" x="30" y="108">Where: Bronx apartment buildings</text>
+<rect class="zone" x="830" y="70" width="560" height="470" rx="20"/><text class="zt" x="850" y="108">Where: property-management office</text>
+<rect class="zone" x="1650" y="70" width="560" height="470" rx="20"/><text class="zt" x="1670" y="108">Where: in the field</text>
+<rect class="zone" x="10" y="700" width="700" height="410" rx="20"/><text class="zt" x="30" y="1092">Where: City of New York</text>
+<rect class="zone" x="760" y="700" width="420" height="410" rx="20"/><text class="zt" x="780" y="1092">Where: weather services</text>
+<rect class="zone" x="1230" y="700" width="980" height="410" rx="20"/><text class="zt" x="1250" y="1092">Where: cloud (AWS)</text>
+<!-- buildings -->
+<rect class="box" x="60" y="140" width="460" height="150" rx="14"/><text class="bt" x="290" y="190">Tenants</text><text class="bs" x="290" y="225">live in the units; feel the cold first</text><text class="bs" x="290" y="255">some are vulnerable (elderly, medical need)</text>
+<rect class="box" x="60" y="340" width="460" height="150" rx="14"/><text class="bt" x="290" y="390">Boiler room</text><text class="bs" x="290" y="425">boiler, burner, low-water cut-off</text><text class="bs" x="290" y="455">one heating plant per building</text>
+<!-- office -->
+<rect class="box" x="880" y="140" width="460" height="150" rx="14"/><text class="bt" x="1110" y="190">Maintenance coordinator</text><text class="bs" x="1110" y="225">triages requests, plans inspections,</text><text class="bs" x="1110" y="255">decides every work order</text>
+<rect class="box" x="880" y="340" width="460" height="150" rx="14"/><text class="bt" x="1110" y="390">Work orders and risk queue</text><text class="bs" x="1110" y="425">repair requests waiting, risky buildings</text><text class="bs" x="1110" y="455">first on cold-snap nights</text>
+<!-- field -->
+<rect class="box" x="1700" y="140" width="460" height="150" rx="14"/><text class="bt" x="1930" y="190">Technician</text><text class="bs" x="1930" y="225">in-house or vendor; boiler, plumbing,</text><text class="bs" x="1930" y="255">HVAC trades</text>
+<rect class="box" x="1700" y="340" width="460" height="150" rx="14"/><text class="bt" x="1930" y="390">Van with parts</text><text class="bs" x="1930" y="425">igniters, LWCO probes, pumps</text><text class="bs" x="1930" y="455">used parts recorded per job</text>
+<!-- city -->
+<rect class="box" x="50" y="760" width="300" height="130" rx="14"/><text class="bt" x="200" y="805">HPD inspectors</text><text class="bs" x="200" y="840">issue heat violations</text><text class="bs" x="200" y="866">(class C = hazardous)</text>
+<rect class="box" x="380" y="760" width="300" height="130" rx="14"/><text class="bt" x="530" y="805">311 / HPD</text><text class="bs" x="530" y="840">take tenants' heat</text><text class="bs" x="530" y="866">complaints</text>
+<rect class="box" x="50" y="915" width="630" height="120" rx="14"/><text class="bt" x="365" y="960">NYC Open Data</text><text class="bs" x="365" y="995">violations, complaints, boilers, building ages (PLUTO)</text>
+<!-- weather -->
+<rect class="box" x="800" y="760" width="340" height="110" rx="14"/><text class="bt" x="970" y="803">NOAA</text><text class="bs" x="970" y="838">daily temperatures, Central Park</text>
+<rect class="box" x="800" y="885" width="340" height="110" rx="14"/><text class="bt" x="970" y="928">National Weather Service</text><text class="bs" x="970" y="963">7-day forecast</text>
+<!-- cloud -->
+<rect class="box" x="1270" y="760" width="900" height="120" rx="14"/><text class="bt" x="1720" y="805">Business database</text><text class="bs" x="1720" y="840">tenants, requests, work orders, technicians, parts, risk scores, forecast</text>
+<rect class="box" x="1270" y="915" width="420" height="120" rx="14"/><text class="bt" x="1480" y="960">Data lake</text><text class="bs" x="1480" y="995">outside data, refreshed every night</text>
+<rect class="box" x="1750" y="915" width="420" height="120" rx="14"/><text class="bt" x="1960" y="960">Risk scoring</text><text class="bs" x="1960" y="995">which buildings may get a heat violation</text>
+<!-- 1, 2, 7 -->
+<path class="ln" d="M520,215 L880,215"/><circle class="num" cx="560" cy="185" r="17"/><text class="nt" x="560" y="192">1</text><text class="lb" x="585" y="192">reports problem</text>
+<path class="ln" d="M1340,215 L1700,215"/><circle class="num" cx="1380" cy="185" r="17"/><text class="nt" x="1380" y="192">2</text><text class="lb" x="1405" y="192">work order + assignment</text>
+<path class="ln" d="M1340,415 L1700,415"/><circle class="num" cx="1380" cy="385" r="17"/><text class="nt" x="1380" y="392">7</text><text class="lb" x="1405" y="392">predictive inspection</text>
+<!-- 3: technician goes to the boiler room -->
+<path class="ln" d="M1930,140 L1930,40 L700,40 L700,450 L520,450"/><circle class="num" cx="1100" cy="40" r="17"/><text class="nt" x="1100" y="47">3</text><text class="lb" x="1128" y="34">goes on site, repairs the boiler, records the result</text>
+<!-- 4: inspections and complaints -->
+<path class="ln" d="M200,490 L200,760"/><circle class="num" cx="200" cy="600" r="17"/><text class="nt" x="200" y="607">4</text><text class="lb" x="226" y="596">inspected;</text><text class="lb" x="226" y="620">violations</text>
+<path class="ln" d="M520,265 L620,265 L620,760"/><text class="lb" x="632" y="640">complaints</text>
+<!-- 5: city data and weather into the lake -->
+<path class="ln" d="M680,1015 L1270,1015"/><circle class="num" cx="725" cy="1015" r="17"/><text class="nt" x="725" y="1022">5</text>
+<path class="ln" d="M1140,815 L1205,815 L1205,960 L1270,960"/><path d="M1140,940 L1205,940" stroke="#000" stroke-width="3"/>
+<path class="ln" d="M1690,975 L1750,975"/>
+<path class="ln" d="M1960,915 L1960,880"/><text class="lb" x="1972" y="904">scores</text>
+<!-- 6: the app reads scores and forecast, writes requests and work orders -->
+<path class="ln" d="M1240,490 L1240,640 L1500,640 L1500,760" style="marker-start:url(#a)"/><circle class="num" cx="1370" cy="640" r="17"/><text class="nt" x="1370" y="647">6</text><text class="lb" x="1515" y="630">app reads risk scores and cold-snap flag;</text><text class="lb" x="1515" y="655">writes requests and work orders</text>
+</svg>
+<h2>The process, step by step</h2>
+<ol class="steps">
+<li>A tenant reports a heat or hot-water problem through the tenant portal.</li>
+<li>The coordinator groups the requests of a building into one work order and assigns a technician.</li>
+<li>The technician repairs the boiler on site and records parts, cause and result; the tenants' requests close.</li>
+<li>Separately, the City inspects buildings and takes tenants' complaints; violations follow when heat is out.</li>
+<li>Every night the city's data and the weather are downloaded into the data lake, and the model is retrained when they changed.</li>
+<li>The app shows the risk scores, with their reasons, and tonight's forecast in the coordinator's risk queue; requests and work orders are stored in the same database.</li>
+<li>The coordinator sends a technician to inspect a risky boiler before it fails, first on cold-snap nights.</li>
+</ol>
+<h2>Business capabilities (from the generic conceptual business architecture)</h2>
+<div class="cap">
+<div><b>Client-facing channels</b>tenant portal, phone and email; one request per problem</div>
+<div><b>Services</b>repairs, inspections and preventive maintenance of heating plants</div>
+<div><b>Risk management</b>heat-violation risk per building, cold-snap rule, compliance with the NYC heat law</div>
+<div><b>Operations</b>work orders, technicians and vendors, parts, maintenance schedules</div>
+<div><b>Data and analytics</b>city data and weather in the lake, nightly scoring, model versions</div>
+</div>
+</div></body></html>
