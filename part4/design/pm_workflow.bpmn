@@ -1,0 +1,556 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" id="Defs_pm" targetNamespace="http://pm-ods.example/bpmn" exporter="bpmn-js (https://demo.bpmn.io)" exporterVersion="18.33.1">
+  <bpmn:collaboration id="Collab_pm">
+    <bpmn:participant id="P_pm" name="Property maintenance workflow" processRef="Proc_pm" />
+  </bpmn:collaboration>
+  <bpmn:process id="Proc_pm" isExecutable="false">
+    <bpmn:laneSet id="LaneSet_pm">
+      <bpmn:lane id="L_job" name="Scoring job (scheduled)">
+        <bpmn:flowNodeRef>S_night</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>T_wx</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>T_dl</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>G_chg</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>T_lake</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>T_train</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>T_score</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>G_chgm</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>T_sum</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>E_risk</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="L_tech" name="Technician">
+        <bpmn:flowNodeRef>T_job</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>T_done</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>E_done</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="L_coord" name="Coordinator">
+        <bpmn:flowNodeRef>T_rev</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>G_dup</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>T_dupl</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>E_dup</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>T_wo</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>S_day</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>T_risk</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>G_cold</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>T_first</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>G_coldm</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>T_pwo</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>G_m</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>T_asg</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="L_tenant" name="Tenant">
+        <bpmn:flowNodeRef>S_req</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>T_sub</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+    <bpmn:startEvent id="S_req" name="Heat or hot-water problem in apartment">
+      <bpmn:outgoing>f1</bpmn:outgoing>
+      <bpmn:messageEventDefinition id="S_req_def" />
+    </bpmn:startEvent>
+    <bpmn:userTask id="T_sub" name="Submit repair request (UC1)">
+      <bpmn:incoming>f1</bpmn:incoming>
+      <bpmn:outgoing>f2</bpmn:outgoing>
+      <bpmn:dataOutputAssociation id="a_sub">
+        <bpmn:targetRef>DS_rds</bpmn:targetRef>
+      </bpmn:dataOutputAssociation>
+    </bpmn:userTask>
+    <bpmn:userTask id="T_rev" name="Review open requests">
+      <bpmn:incoming>f2</bpmn:incoming>
+      <bpmn:outgoing>f3</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="G_dup" name="Duplicate of an open request?">
+      <bpmn:incoming>f3</bpmn:incoming>
+      <bpmn:outgoing>f4</bpmn:outgoing>
+      <bpmn:outgoing>f6</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="T_dupl" name="Mark request as duplicate">
+      <bpmn:incoming>f4</bpmn:incoming>
+      <bpmn:outgoing>f5</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:endEvent id="E_dup" name="Request closed as duplicate">
+      <bpmn:incoming>f5</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:userTask id="T_wo" name="Create work order and link requests (UC2)">
+      <bpmn:incoming>f6</bpmn:incoming>
+      <bpmn:outgoing>f7</bpmn:outgoing>
+      <bpmn:dataOutputAssociation id="a_wo">
+        <bpmn:targetRef>DS_rds</bpmn:targetRef>
+      </bpmn:dataOutputAssociation>
+    </bpmn:userTask>
+    <bpmn:startEvent id="S_day" name="Every morning">
+      <bpmn:outgoing>f8</bpmn:outgoing>
+      <bpmn:timerEventDefinition id="S_day_def" />
+    </bpmn:startEvent>
+    <bpmn:userTask id="T_risk" name="Review risk queue (UC4)">
+      <bpmn:incoming>f8</bpmn:incoming>
+      <bpmn:outgoing>f9</bpmn:outgoing>
+      <bpmn:property id="Property_1a1jii6" name="__targetRef_placeholder" />
+      <bpmn:dataInputAssociation id="a_risk">
+        <bpmn:sourceRef>DS_rds</bpmn:sourceRef>
+        <bpmn:targetRef>Property_1a1jii6</bpmn:targetRef>
+      </bpmn:dataInputAssociation>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="G_cold" name="Cold snap tonight? (forecast low &#60; 40°F)">
+      <bpmn:incoming>f9</bpmn:incoming>
+      <bpmn:outgoing>f10</bpmn:outgoing>
+      <bpmn:outgoing>f12</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:businessRuleTask id="T_first" name="Put High-risk buildings first">
+      <bpmn:incoming>f10</bpmn:incoming>
+      <bpmn:outgoing>f11</bpmn:outgoing>
+    </bpmn:businessRuleTask>
+    <bpmn:exclusiveGateway id="G_coldm" name="">
+      <bpmn:incoming>f11</bpmn:incoming>
+      <bpmn:incoming>f12</bpmn:incoming>
+      <bpmn:outgoing>f13</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="T_pwo" name="Create predictive work order (UC4)">
+      <bpmn:incoming>f13</bpmn:incoming>
+      <bpmn:outgoing>f14</bpmn:outgoing>
+      <bpmn:dataOutputAssociation id="a_pwo">
+        <bpmn:targetRef>DS_rds</bpmn:targetRef>
+      </bpmn:dataOutputAssociation>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="G_m" name="">
+      <bpmn:incoming>f7</bpmn:incoming>
+      <bpmn:incoming>f14</bpmn:incoming>
+      <bpmn:outgoing>f15</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="T_asg" name="Assign technician">
+      <bpmn:incoming>f15</bpmn:incoming>
+      <bpmn:outgoing>f16</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:userTask id="T_job" name="Do the job, record parts and result (UC5)">
+      <bpmn:incoming>f16</bpmn:incoming>
+      <bpmn:outgoing>f17</bpmn:outgoing>
+      <bpmn:dataOutputAssociation id="a_job">
+        <bpmn:targetRef>DS_rds</bpmn:targetRef>
+      </bpmn:dataOutputAssociation>
+    </bpmn:userTask>
+    <bpmn:userTask id="T_done" name="Mark work order completed">
+      <bpmn:incoming>f17</bpmn:incoming>
+      <bpmn:outgoing>f18</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:endEvent id="E_done" name="Done: trigger closes linked requests">
+      <bpmn:incoming>f18</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:startEvent id="S_night" name="Every night 02:00">
+      <bpmn:outgoing>f19</bpmn:outgoing>
+      <bpmn:timerEventDefinition id="S_night_def" />
+    </bpmn:startEvent>
+    <bpmn:serviceTask id="T_wx" name="Fetch weather forecast (NWS)">
+      <bpmn:incoming>f19</bpmn:incoming>
+      <bpmn:outgoing>f20</bpmn:outgoing>
+      <bpmn:dataOutputAssociation id="a_wx">
+        <bpmn:targetRef>DS_rds</bpmn:targetRef>
+      </bpmn:dataOutputAssociation>
+    </bpmn:serviceTask>
+    <bpmn:serviceTask id="T_dl" name="Download city datasets">
+      <bpmn:incoming>f20</bpmn:incoming>
+      <bpmn:outgoing>f21</bpmn:outgoing>
+      <bpmn:dataOutputAssociation id="a_dl">
+        <bpmn:targetRef>DS_lake</bpmn:targetRef>
+      </bpmn:dataOutputAssociation>
+    </bpmn:serviceTask>
+    <bpmn:exclusiveGateway id="G_chg" name="Training data changed? (fingerprint)">
+      <bpmn:incoming>f21</bpmn:incoming>
+      <bpmn:outgoing>f22</bpmn:outgoing>
+      <bpmn:outgoing>f26</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:serviceTask id="T_lake" name="Rebuild data lake">
+      <bpmn:incoming>f22</bpmn:incoming>
+      <bpmn:outgoing>f23</bpmn:outgoing>
+      <bpmn:dataOutputAssociation id="a_lake">
+        <bpmn:targetRef>DS_lake</bpmn:targetRef>
+      </bpmn:dataOutputAssociation>
+    </bpmn:serviceTask>
+    <bpmn:serviceTask id="T_train" name="Retrain and register new model version">
+      <bpmn:incoming>f23</bpmn:incoming>
+      <bpmn:outgoing>f24</bpmn:outgoing>
+      <bpmn:property id="Property_0lpe2zh" name="__targetRef_placeholder" />
+      <bpmn:dataInputAssociation id="a_train">
+        <bpmn:sourceRef>DS_lake</bpmn:sourceRef>
+        <bpmn:targetRef>Property_0lpe2zh</bpmn:targetRef>
+      </bpmn:dataInputAssociation>
+    </bpmn:serviceTask>
+    <bpmn:serviceTask id="T_score" name="Write risk scores to RDS">
+      <bpmn:incoming>f24</bpmn:incoming>
+      <bpmn:outgoing>f25</bpmn:outgoing>
+      <bpmn:dataOutputAssociation id="a_score">
+        <bpmn:targetRef>DS_rds</bpmn:targetRef>
+      </bpmn:dataOutputAssociation>
+    </bpmn:serviceTask>
+    <bpmn:exclusiveGateway id="G_chgm" name="">
+      <bpmn:incoming>f25</bpmn:incoming>
+      <bpmn:incoming>f26</bpmn:incoming>
+      <bpmn:outgoing>f27</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:serviceTask id="T_sum" name="Refresh dashboard summary">
+      <bpmn:incoming>f27</bpmn:incoming>
+      <bpmn:outgoing>f28</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:endEvent id="E_risk" name="Risk scores current (UC3)">
+      <bpmn:incoming>f28</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:dataStoreReference id="DS_rds" name="pm_ods on Amazon RDS (business data)" />
+    <bpmn:dataStoreReference id="DS_lake" name="S3 data lake (external city data)" />
+    <bpmn:sequenceFlow id="f1" name="" sourceRef="S_req" targetRef="T_sub" />
+    <bpmn:sequenceFlow id="f2" name="" sourceRef="T_sub" targetRef="T_rev" />
+    <bpmn:sequenceFlow id="f3" name="" sourceRef="T_rev" targetRef="G_dup" />
+    <bpmn:sequenceFlow id="f4" name="yes" sourceRef="G_dup" targetRef="T_dupl" />
+    <bpmn:sequenceFlow id="f6" name="no" sourceRef="G_dup" targetRef="T_wo" />
+    <bpmn:sequenceFlow id="f5" name="" sourceRef="T_dupl" targetRef="E_dup" />
+    <bpmn:sequenceFlow id="f7" name="" sourceRef="T_wo" targetRef="G_m" />
+    <bpmn:sequenceFlow id="f8" name="" sourceRef="S_day" targetRef="T_risk" />
+    <bpmn:sequenceFlow id="f9" name="" sourceRef="T_risk" targetRef="G_cold" />
+    <bpmn:sequenceFlow id="f10" name="yes" sourceRef="G_cold" targetRef="T_first" />
+    <bpmn:sequenceFlow id="f12" name="no" sourceRef="G_cold" targetRef="G_coldm" />
+    <bpmn:sequenceFlow id="f11" name="" sourceRef="T_first" targetRef="G_coldm" />
+    <bpmn:sequenceFlow id="f13" name="" sourceRef="G_coldm" targetRef="T_pwo" />
+    <bpmn:sequenceFlow id="f14" name="" sourceRef="T_pwo" targetRef="G_m" />
+    <bpmn:sequenceFlow id="f15" name="" sourceRef="G_m" targetRef="T_asg" />
+    <bpmn:sequenceFlow id="f16" name="" sourceRef="T_asg" targetRef="T_job" />
+    <bpmn:sequenceFlow id="f17" name="" sourceRef="T_job" targetRef="T_done" />
+    <bpmn:sequenceFlow id="f18" name="" sourceRef="T_done" targetRef="E_done" />
+    <bpmn:sequenceFlow id="f19" name="" sourceRef="S_night" targetRef="T_wx" />
+    <bpmn:sequenceFlow id="f20" name="" sourceRef="T_wx" targetRef="T_dl" />
+    <bpmn:sequenceFlow id="f21" name="" sourceRef="T_dl" targetRef="G_chg" />
+    <bpmn:sequenceFlow id="f22" name="yes" sourceRef="G_chg" targetRef="T_lake" />
+    <bpmn:sequenceFlow id="f26" name="no" sourceRef="G_chg" targetRef="G_chgm" />
+    <bpmn:sequenceFlow id="f23" name="" sourceRef="T_lake" targetRef="T_train" />
+    <bpmn:sequenceFlow id="f24" name="" sourceRef="T_train" targetRef="T_score" />
+    <bpmn:sequenceFlow id="f25" name="" sourceRef="T_score" targetRef="G_chgm" />
+    <bpmn:sequenceFlow id="f27" name="" sourceRef="G_chgm" targetRef="T_sum" />
+    <bpmn:sequenceFlow id="f28" name="" sourceRef="T_sum" targetRef="E_risk" />
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="Diag_pm">
+    <bpmndi:BPMNPlane id="Plane_pm" bpmnElement="Collab_pm">
+      <bpmndi:BPMNShape id="P_pm_di" bpmnElement="P_pm" isHorizontal="true">
+        <dc:Bounds x="160" y="60" width="1480" height="980" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="L_job_di" bpmnElement="L_job" isHorizontal="true">
+        <dc:Bounds x="190" y="760" width="1450" height="280" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="L_tech_di" bpmnElement="L_tech" isHorizontal="true">
+        <dc:Bounds x="190" y="600" width="1450" height="160" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="L_coord_di" bpmnElement="L_coord" isHorizontal="true">
+        <dc:Bounds x="190" y="200" width="1450" height="400" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="L_tenant_di" bpmnElement="L_tenant" isHorizontal="true">
+        <dc:Bounds x="190" y="60" width="1450" height="140" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_req_di" bpmnElement="S_req">
+        <dc:Bounds x="242" y="112" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="210" y="152" width="92" height="40" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T_sub_di" bpmnElement="T_sub">
+        <dc:Bounds x="320" y="90" width="140" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T_rev_di" bpmnElement="T_rev">
+        <dc:Bounds x="470" y="295" width="140" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="G_dup_di" bpmnElement="G_dup" isMarkerVisible="true">
+        <dc:Bounds x="655" y="310" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="643" y="360" width="74" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T_dupl_di" bpmnElement="T_dupl">
+        <dc:Bounds x="770" y="205" width="140" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="E_dup_di" bpmnElement="E_dup">
+        <dc:Bounds x="962" y="227" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="942" y="263" width="76" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T_wo_di" bpmnElement="T_wo">
+        <dc:Bounds x="770" y="295" width="140" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_day_di" bpmnElement="S_day">
+        <dc:Bounds x="242" y="422" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="220" y="460" width="80" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T_risk_di" bpmnElement="T_risk">
+        <dc:Bounds x="320" y="400" width="140" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="G_cold_di" bpmnElement="G_cold" isMarkerVisible="true">
+        <dc:Bounds x="505" y="415" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="428" y="486" width="92" height="40" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T_first_di" bpmnElement="T_first">
+        <dc:Bounds x="600" y="495" width="140" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="G_coldm_di" bpmnElement="G_coldm" isMarkerVisible="true">
+        <dc:Bounds x="785" y="415" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T_pwo_di" bpmnElement="T_pwo">
+        <dc:Bounds x="870" y="400" width="140" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="G_m_di" bpmnElement="G_m" isMarkerVisible="true">
+        <dc:Bounds x="1065" y="310" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T_asg_di" bpmnElement="T_asg">
+        <dc:Bounds x="1150" y="295" width="140" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T_job_di" bpmnElement="T_job">
+        <dc:Bounds x="1150" y="640" width="140" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T_done_di" bpmnElement="T_done">
+        <dc:Bounds x="1320" y="640" width="140" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="E_done_di" bpmnElement="E_done">
+        <dc:Bounds x="1522" y="662" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1508" y="698" width="64" height="40" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_night_di" bpmnElement="S_night">
+        <dc:Bounds x="242" y="832" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="217" y="868" width="86" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T_wx_di" bpmnElement="T_wx">
+        <dc:Bounds x="320" y="810" width="140" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T_dl_di" bpmnElement="T_dl">
+        <dc:Bounds x="480" y="810" width="140" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="G_chg_di" bpmnElement="G_chg" isMarkerVisible="true">
+        <dc:Bounds x="665" y="825" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="630" y="786" width="120" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T_lake_di" bpmnElement="T_lake">
+        <dc:Bounds x="750" y="810" width="140" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T_train_di" bpmnElement="T_train">
+        <dc:Bounds x="910" y="810" width="140" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T_score_di" bpmnElement="T_score">
+        <dc:Bounds x="1070" y="810" width="140" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="G_chgm_di" bpmnElement="G_chgm" isMarkerVisible="true">
+        <dc:Bounds x="1255" y="825" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T_sum_di" bpmnElement="T_sum">
+        <dc:Bounds x="1340" y="810" width="140" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="E_risk_di" bpmnElement="E_risk">
+        <dc:Bounds x="1522" y="832" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1507" y="868" width="67" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DS_rds_di" bpmnElement="DS_rds">
+        <dc:Bounds x="865" y="665" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="922" y="696" width="130" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DS_lake_di" bpmnElement="DS_lake">
+        <dc:Bounds x="795" y="960" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="850" y="990" width="120" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="f1_di" bpmnElement="f1">
+        <di:waypoint x="278" y="130" />
+        <di:waypoint x="320" y="130" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f2_di" bpmnElement="f2">
+        <di:waypoint x="460" y="130" />
+        <di:waypoint x="540" y="130" />
+        <di:waypoint x="540" y="295" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f3_di" bpmnElement="f3">
+        <di:waypoint x="610" y="335" />
+        <di:waypoint x="655" y="335" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f4_di" bpmnElement="f4">
+        <di:waypoint x="680" y="310" />
+        <di:waypoint x="680" y="245" />
+        <di:waypoint x="770" y="245" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="687" y="290" width="22" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f5_di" bpmnElement="f5">
+        <di:waypoint x="910" y="245" />
+        <di:waypoint x="962" y="245" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f6_di" bpmnElement="f6">
+        <di:waypoint x="705" y="335" />
+        <di:waypoint x="770" y="335" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="715" y="315" width="16" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f7_di" bpmnElement="f7">
+        <di:waypoint x="910" y="335" />
+        <di:waypoint x="1065" y="335" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f8_di" bpmnElement="f8">
+        <di:waypoint x="278" y="440" />
+        <di:waypoint x="320" y="440" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f9_di" bpmnElement="f9">
+        <di:waypoint x="460" y="440" />
+        <di:waypoint x="505" y="440" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f10_di" bpmnElement="f10">
+        <di:waypoint x="530" y="465" />
+        <di:waypoint x="530" y="535" />
+        <di:waypoint x="600" y="535" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="538" y="478" width="22" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f11_di" bpmnElement="f11">
+        <di:waypoint x="740" y="535" />
+        <di:waypoint x="810" y="535" />
+        <di:waypoint x="810" y="465" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f12_di" bpmnElement="f12">
+        <di:waypoint x="555" y="440" />
+        <di:waypoint x="785" y="440" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="580" y="420" width="16" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f13_di" bpmnElement="f13">
+        <di:waypoint x="835" y="440" />
+        <di:waypoint x="870" y="440" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f14_di" bpmnElement="f14">
+        <di:waypoint x="1010" y="440" />
+        <di:waypoint x="1090" y="440" />
+        <di:waypoint x="1090" y="360" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f15_di" bpmnElement="f15">
+        <di:waypoint x="1115" y="335" />
+        <di:waypoint x="1150" y="335" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f16_di" bpmnElement="f16">
+        <di:waypoint x="1220" y="375" />
+        <di:waypoint x="1220" y="640" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f17_di" bpmnElement="f17">
+        <di:waypoint x="1290" y="680" />
+        <di:waypoint x="1320" y="680" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f18_di" bpmnElement="f18">
+        <di:waypoint x="1460" y="680" />
+        <di:waypoint x="1522" y="680" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f19_di" bpmnElement="f19">
+        <di:waypoint x="278" y="850" />
+        <di:waypoint x="320" y="850" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f20_di" bpmnElement="f20">
+        <di:waypoint x="460" y="850" />
+        <di:waypoint x="480" y="850" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f21_di" bpmnElement="f21">
+        <di:waypoint x="620" y="850" />
+        <di:waypoint x="665" y="850" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f22_di" bpmnElement="f22">
+        <di:waypoint x="715" y="850" />
+        <di:waypoint x="750" y="850" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="722" y="854" width="22" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f23_di" bpmnElement="f23">
+        <di:waypoint x="890" y="850" />
+        <di:waypoint x="910" y="850" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f24_di" bpmnElement="f24">
+        <di:waypoint x="1050" y="850" />
+        <di:waypoint x="1070" y="850" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f25_di" bpmnElement="f25">
+        <di:waypoint x="1210" y="850" />
+        <di:waypoint x="1255" y="850" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f26_di" bpmnElement="f26">
+        <di:waypoint x="690" y="875" />
+        <di:waypoint x="690" y="915" />
+        <di:waypoint x="1280" y="915" />
+        <di:waypoint x="1280" y="875" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1160" y="918" width="16" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f27_di" bpmnElement="f27">
+        <di:waypoint x="1305" y="850" />
+        <di:waypoint x="1340" y="850" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f28_di" bpmnElement="f28">
+        <di:waypoint x="1480" y="850" />
+        <di:waypoint x="1522" y="850" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="a_sub_di" bpmnElement="a_sub">
+        <di:waypoint x="320" y="150" />
+        <di:waypoint x="310" y="150" />
+        <di:waypoint x="310" y="710" />
+        <di:waypoint x="865" y="710" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="a_wo_di" bpmnElement="a_wo">
+        <di:waypoint x="840" y="375" />
+        <di:waypoint x="840" y="650" />
+        <di:waypoint x="875" y="650" />
+        <di:waypoint x="875" y="665" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="a_risk_di" bpmnElement="a_risk">
+        <di:waypoint x="865" y="690" />
+        <di:waypoint x="350" y="690" />
+        <di:waypoint x="350" y="480" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="a_pwo_di" bpmnElement="a_pwo">
+        <di:waypoint x="900" y="480" />
+        <di:waypoint x="900" y="665" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="a_job_di" bpmnElement="a_job">
+        <di:waypoint x="1150" y="680" />
+        <di:waypoint x="915" y="680" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="a_wx_di" bpmnElement="a_wx">
+        <di:waypoint x="390" y="810" />
+        <di:waypoint x="390" y="735" />
+        <di:waypoint x="880" y="735" />
+        <di:waypoint x="880" y="715" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="a_dl_di" bpmnElement="a_dl">
+        <di:waypoint x="550" y="890" />
+        <di:waypoint x="550" y="985" />
+        <di:waypoint x="795" y="985" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="a_lake_di" bpmnElement="a_lake">
+        <di:waypoint x="820" y="890" />
+        <di:waypoint x="820" y="960" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="a_train_di" bpmnElement="a_train">
+        <di:waypoint x="845" y="985" />
+        <di:waypoint x="980" y="985" />
+        <di:waypoint x="980" y="890" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="a_score_di" bpmnElement="a_score">
+        <di:waypoint x="1120" y="810" />
+        <di:waypoint x="1120" y="745" />
+        <di:waypoint x="905" y="745" />
+        <di:waypoint x="905" y="715" />
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>
