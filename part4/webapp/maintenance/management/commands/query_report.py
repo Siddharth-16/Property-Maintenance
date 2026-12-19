@@ -9,7 +9,6 @@ runs) and prints the generated SQL with MySQL's query plan.
 import statistics
 import time
 
-from django.conf import settings
 from django.core.management.base import BaseCommand
 from django.db import connections
 from django.db.models import Exists, OuterRef
@@ -19,6 +18,7 @@ from maintenance.models import (Buildingrisksummary, Repairrequest, VFlaggedBuil
                                 Workorderassignment)
 
 OPEN_WO = ["Open", "Scheduled", "In progress", "On hold"]
+TECHNICIAN_ID = 2      # Tom Walsh, whose job list is measured
 TECH = "technician"
 
 
@@ -41,7 +41,7 @@ def requests_optimized():
 # technician: open jobs with building and unit
 def jobs_naive():
     rows = Workorderassignment.objects.using(TECH).filter(
-        technicianid=settings.TECHNICIAN_ID, workorderid__wostatus__in=OPEN_WO)
+        technicianid=TECHNICIAN_ID, workorderid__wostatus__in=OPEN_WO)
     out = []
     for a in rows:
         wo = a.workorderid
@@ -52,7 +52,7 @@ def jobs_naive():
 def jobs_qs():
     return (Workorderassignment.objects.using(TECH)
             .select_related("workorderid__buildingid", "workorderid__unitid")
-            .filter(technicianid=settings.TECHNICIAN_ID, workorderid__wostatus__in=OPEN_WO))
+            .filter(technicianid=TECHNICIAN_ID, workorderid__wostatus__in=OPEN_WO))
 
 
 def jobs_optimized():
